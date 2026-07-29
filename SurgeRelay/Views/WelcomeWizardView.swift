@@ -4,7 +4,7 @@ import SwiftUI
 /// Two-step welcome: choose this Mac's role, then storage (server) or finish
 /// after verifying Ponte (client). Matches the original storage UI on step two.
 struct WelcomeWizardView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
 
     @State private var step: WelcomeStep = .role
     @State private var selectedDeviceMode: RelayDeviceMode?
@@ -84,7 +84,7 @@ struct WelcomeWizardView: View {
         .disabled(isWorking)
         .help("返回")
         .accessibilityLabel("返回")
-        .glassEffect(.regular.interactive(), in: Circle())
+        .background(.regularMaterial, in: Circle())
         .keyboardShortcut(.cancelAction)
     }
 
@@ -185,7 +185,7 @@ struct WelcomeWizardView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(selectedDeviceMode == mode ? Color.accentColor.opacity(0.75) : .clear, lineWidth: 2)
@@ -202,7 +202,7 @@ struct WelcomeWizardView: View {
                 HStack(spacing: 12) {
                     TextField("johnsmac.sgponte", text: $ponteServerAddressInput)
                         .textFieldStyle(.roundedBorder)
-                        .onChange(of: ponteServerAddressInput) { _, _ in
+                        .onChange(of: ponteServerAddressInput) { _ in
                             hasVerifiedPonteConnection = false
                             model.configurationWelcomeError = nil
                         }
@@ -224,7 +224,7 @@ struct WelcomeWizardView: View {
                     .foregroundStyle(.secondary)
             }
             .padding(17)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
             if hasVerifiedPonteConnection {
                 Label("Ponte 服务器连接成功", systemImage: "checkmark.circle.fill")
@@ -288,7 +288,7 @@ struct WelcomeWizardView: View {
 
                         HStack(spacing: 8) {
                             Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(.tint)
+                                .foregroundColor(.accentColor)
                             Text("完成设置后，前往 Surge“模块”添加一次，后续即可自动保持更新。")
                                 .font(.callout.weight(.medium))
                                 .fixedSize(horizontal: false, vertical: true)
@@ -303,7 +303,7 @@ struct WelcomeWizardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .padding(20)
-                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             } else {
                 Label("请选择一种同步方式后继续", systemImage: "arrow.up.circle")
                     .font(.callout)
@@ -346,7 +346,7 @@ struct WelcomeWizardView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .stroke(selectedStorageMode == mode ? Color.accentColor.opacity(0.75) : .clear, lineWidth: 2)
@@ -371,7 +371,7 @@ struct WelcomeWizardView: View {
             }
             .textFieldStyle(.roundedBorder)
             .padding(17)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
             Label("仓库必须为私有；Cloudflare 地址用于生成设备可访问的稳定订阅。", systemImage: "lock.shield.fill")
                 .font(.caption)

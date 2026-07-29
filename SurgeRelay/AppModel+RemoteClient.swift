@@ -144,7 +144,7 @@ extension AppModel {
 
             let delay = softDisconnect && hadSuccessfulSync ? 0.5 : retryDelay
             let jitter = Double.random(in: 0...0.25) * delay
-            try? await Task.sleep(for: .seconds(delay + jitter))
+            try? await CompatibilitySleep.seconds(delay + jitter)
             if !softDisconnect {
                 retryDelay = min(maxDelay, max(2, retryDelay * 2))
             }
@@ -167,10 +167,10 @@ extension AppModel {
                     let state = try await client.fetchState()
                     applyRemoteState(state, baseURL: client.baseURL)
                 }
-                try await Task.sleep(for: .seconds(1))
+                try await CompatibilitySleep.seconds(1)
             } else {
                 workingTicks = 0
-                try await Task.sleep(for: .seconds(15))
+                try await CompatibilitySleep.seconds(15)
             }
         }
         throw CancellationError()
@@ -244,7 +244,7 @@ extension AppModel {
                 }
             }
 
-            try await Task.sleep(for: .milliseconds(400))
+            try await CompatibilitySleep.milliseconds(400)
         }
         throw CancellationError()
     }

@@ -9,8 +9,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MACOSX_DEPLOYMENT_TARGET: "26.0"
-    CURRENT_PROJECT_VERSION: 27072304
+    MACOSX_DEPLOYMENT_TARGET: "12.0"
+    CURRENT_PROJECT_VERSION: 27072305
     MARKETING_VERSION: 260810
     CODE_SIGN_STYLE: Automatic
     ENABLE_USER_SCRIPT_SANDBOXING: YES
@@ -45,9 +45,6 @@ targets:
       - path: SurgeRelay/WebResources
         type: folder
         buildPhase: resources
-      - path: Surge Relay.icon
-        buildPhase: resources
-        optional: true
     dependencies:
       - sdk: JavaScriptCore.framework
       - package: Sparkle

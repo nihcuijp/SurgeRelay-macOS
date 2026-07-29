@@ -1,0 +1,73 @@
+name: Package macOS 12 compatibility build
+
+on:
+  push:
+    branches:
+      - codex/macos-12.7.6-package
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: |
+          xcodegen generate
+          if grep -Eq 'SurgeRelayIOS|iphoneos' "Surge Relay.xcodeproj/project.pbxproj"; then
+            echo "Unexpected iOS target in generated project" >&2
+            exit 1
+          fi
+
+      - name: Build ad-hoc Release
+        run: |
+          xcodebuild \
+            -project "Surge Relay.xcodeproj" \
+            -scheme "Surge Relay" \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/SurgeRelayBuild" \
+            clean build \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Verify and create UDZO DMG
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/SurgeRelayBuild/Build/Products/Release/Surge Relay.app"
+          STAGE="$RUNNER_TEMP/SurgeRelayDMG"
+          DMG="$GITHUB_WORKSPACE/Surge-Relay-260723-build-27072302.dmg"
+
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Contents/Info.plist")" = "27072302"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")" = "260723"
+          codesign -dv --verbose=2 "$APP" 2>&1 | tee "$RUNNER_TEMP/codesign.txt"
+          grep -q 'Signature=adhoc' "$RUNNER_TEMP/codesign.txt"
+          grep -q 'TeamIdentifier=not set' "$RUNNER_TEMP/codesign.txt"
+          otool -l "$APP/Contents/MacOS/Surge Relay" | grep -A 4 LC_BUILD_VERSION | grep -q 'minos 12.0'
+
+          mkdir -p "$STAGE"
+          cp -R "$APP" "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
+          hdiutil create \
+            -volname "Surge Relay" \
+            -srcfolder "$STAGE" \
+            -ov \
+            -format UDZO \
+            "$DMG"
+          hdiutil imageinfo "$DMG" | grep -q 'UDZO'
+
+      - name: Upload DMG
+        uses: actions/upload-artifact@v4
+        with:
+          name: Surge-Relay-260723-build-27072302
+          path: Surge-Relay-260723-build-27072302.dmg
+          if-no-files-found: error
+          retention-days: 7

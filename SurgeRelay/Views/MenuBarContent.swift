@@ -5,8 +5,7 @@ import SwiftUI
 /// Contents of the menu bar extra: quick status plus a few common actions and
 /// settings, without needing to bring the main window forward.
 struct MenuBarContent: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.openWindow) private var openWindow
+    @EnvironmentObject private var model: AppModel
     let updater: SPUUpdater
 
     var body: some View {
@@ -82,9 +81,7 @@ struct MenuBarContent: View {
     }
 
     private func activateSettingsWindow() {
-        NSApp.setActivationPolicy(.regular)
-        openWindow(id: SurgeRelayWindow.settings)
-        NSApp.activate(ignoringOtherApps: true)
+        SurgeRelayWindowController.showSettings()
     }
 
     private var webServerStatusText: String {
@@ -114,15 +111,6 @@ struct MenuBarContent: View {
     }
 
     private func activateMainWindow() {
-        NSApp.setActivationPolicy(.regular)
-        openWindow(id: SurgeRelayWindow.main)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-            NSApp.activate(ignoringOtherApps: true)
-            let window = NSApp.windows.first(where: {
-                $0.canBecomeMain && $0.level == .normal && $0.title == "Surge Relay"
-            }) ?? NSApp.windows.first(where: { $0.canBecomeMain && $0.level == .normal })
-            window?.deminiaturize(nil)
-            window?.makeKeyAndOrderFront(nil)
-        }
+        SurgeRelayWindowController.showMainWindow()
     }
 }

@@ -13,6 +13,10 @@
   基于 <a href="https://github.com/Script-Hub-Org">Script-Hub</a> 的本地转换能力构建。
 </p>
 
+## 系统要求
+
+- macOS 12.0 或更高版本（已兼容 macOS 12.7.6）
+
 Surge Relay 适合需要同时维护大量 Surge 模块的用户，尤其是经常通过 Script-Hub 将 Loon、Quantumult X 或其他代理工具格式转换为 Surge `.sgmodule` 的场景。
 
 它的目标是将模块转换、地址维护、规则编辑和多设备同步集中到一台 Mac 上完成。你只需要在 Surge Relay 中维护上游地址和转换规则，最终生成的 Surge 模块会被发布到稳定的分发地址，所有设备只需要订阅这些固定 URL。

@@ -42,36 +42,36 @@ enum PersistenceStore {
     static var configurationDirectoryURL: URL {
         let path = UserDefaults.standard.string(forKey: configurationDirectoryKey)
             ?? AppSettings.defaultConfigurationDirectory
-        let directory = URL(filePath: path, directoryHint: .isDirectory)
+        let directory = URL(fileURLWithPath: path, isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
     }
 
     static var cacheDirectoryURL: URL {
         let directory = FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "Library/Application Support/Surge Relay/Cache", directoryHint: .isDirectory)
+            .appendingPathComponent("Library/Application Support/Surge Relay/Cache", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
     }
 
     static var registryURL: URL {
-        configurationDirectoryURL.appending(path: "modules.json")
+        configurationDirectoryURL.appendingPathComponent("modules.json")
     }
 
     static var settingsURL: URL {
-        configurationDirectoryURL.appending(path: "settings.json")
+        configurationDirectoryURL.appendingPathComponent("settings.json")
     }
 
     static var settingsBackupURL: URL {
-        configurationDirectoryURL.appending(path: "settings.json.bak")
+        configurationDirectoryURL.appendingPathComponent("settings.json.bak")
     }
 
     static var upstreamStateURL: URL {
-        configurationDirectoryURL.appending(path: "script-hub-state.json")
+        configurationDirectoryURL.appendingPathComponent("script-hub-state.json")
     }
 
     static var updateHistoryURL: URL {
-        configurationDirectoryURL.appending(path: "update-history.json")
+        configurationDirectoryURL.appendingPathComponent("update-history.json")
     }
 
     static var airportSubscriptionsURL: URL {
@@ -99,7 +99,7 @@ enum PersistenceStore {
         }
     }
 
-    static func waitForConfigurationFiles(timeout: Duration = .seconds(30)) async -> Bool {
+    static func waitForConfigurationFiles(timeout: TimeInterval = 30) async -> Bool {
         let existing = managedConfigurationURLs.filter {
             FileManager.default.fileExists(atPath: $0.path)
         }
@@ -107,11 +107,10 @@ enum PersistenceStore {
             try? FileManager.default.startDownloadingUbiquitousItem(at: url)
         }
 
-        let clock = ContinuousClock()
-        let deadline = clock.now.advanced(by: timeout)
+        let deadline = Date.now.addingTimeInterval(timeout)
         while existing.contains(where: { !isUbiquitousItemReady(at: $0) }) {
-            guard clock.now < deadline, !Task.isCancelled else { return false }
-            try? await Task.sleep(for: .milliseconds(250))
+            guard Date.now < deadline, !Task.isCancelled else { return false }
+            try? await CompatibilitySleep.milliseconds(250)
         }
         return true
     }
@@ -121,7 +120,7 @@ enum PersistenceStore {
             return modules
         }
         let legacyURL = FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "Library/Application Support/Surge Relay/modules.json")
+            .appendingPathComponent("Library/Application Support/Surge Relay/modules.json")
         guard let modules: [RelayModule] = decodeFile(at: legacyURL) else { return [] }
         try? saveModules(modules)
         return modules
@@ -209,7 +208,7 @@ enum PersistenceStore {
         let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw CocoaError(.fileNoSuchFile) }
         let sourceDirectory = configurationDirectoryURL
-        let directory = URL(filePath: trimmed, directoryHint: .isDirectory)
+        let directory = URL(fileURLWithPath: trimmed, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try migrateOverrides(from: sourceDirectory, to: directory)
         UserDefaults.standard.set(directory.path, forKey: configurationDirectoryKey)
@@ -220,7 +219,7 @@ enum PersistenceStore {
     static func selectConfigurationDirectory(_ path: String) throws {
         let trimmed = path.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { throw CocoaError(.fileNoSuchFile) }
-        let directory = URL(filePath: trimmed, directoryHint: .isDirectory)
+        let directory = URL(fileURLWithPath: trimmed, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         UserDefaults.standard.set(directory.path, forKey: configurationDirectoryKey)
     }
@@ -231,14 +230,14 @@ enum PersistenceStore {
         guard sourceDirectory != destinationDirectory else { return }
 
         let fileManager = FileManager.default
-        let sourceRoot = sourceDirectory.appending(path: "Overrides", directoryHint: .isDirectory)
+        let sourceRoot = sourceDirectory.appendingPathComponent("Overrides", isDirectory: true)
         guard fileManager.fileExists(atPath: sourceRoot.path) else { return }
 
-        let destinationRoot = destinationDirectory.appending(path: "Overrides", directoryHint: .isDirectory)
+        let destinationRoot = destinationDirectory.appendingPathComponent("Overrides", isDirectory: true)
         try fileManager.createDirectory(at: destinationRoot, withIntermediateDirectories: true)
         for relativePath in try fileManager.subpathsOfDirectory(atPath: sourceRoot.path) {
-            let sourceURL = sourceRoot.appending(path: relativePath)
-            let destinationURL = destinationRoot.appending(path: relativePath)
+            let sourceURL = sourceRoot.appendingPathComponent(relativePath)
+            let destinationURL = destinationRoot.appendingPathComponent(relativePath)
             let isDirectory = try sourceURL.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true
             if isDirectory {
                 try fileManager.createDirectory(at: destinationURL, withIntermediateDirectories: true)
@@ -306,8 +305,8 @@ enum PersistenceStore {
 
     private static func createBackup(of url: URL, data: Data) throws {
         let directory = configurationDirectoryURL
-            .appending(path: "Backups", directoryHint: .isDirectory)
-            .appending(path: url.lastPathComponent, directoryHint: .isDirectory)
+            .appendingPathComponent("Backups", isDirectory: true)
+            .appendingPathComponent(url.lastPathComponent, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         if let latest = backupFiles(for: url).first,
            let modifiedAt = try? latest.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
@@ -315,7 +314,7 @@ enum PersistenceStore {
             return
         }
         let stamp = ISO8601DateFormatter().string(from: .now).replacingOccurrences(of: ":", with: "-")
-        let destination = directory.appending(path: "\(stamp)-\(UUID().uuidString.prefix(6)).backup")
+        let destination = directory.appendingPathComponent("\(stamp)-\(UUID().uuidString.prefix(6)).backup")
         try data.write(to: destination, options: .atomic)
         let files = backupFiles(for: url)
         for expired in files.dropFirst(8) {
@@ -339,8 +338,8 @@ enum PersistenceStore {
 
     private static func backupFiles(for url: URL) -> [URL] {
         let directory = configurationDirectoryURL
-            .appending(path: "Backups", directoryHint: .isDirectory)
-            .appending(path: url.lastPathComponent, directoryHint: .isDirectory)
+            .appendingPathComponent("Backups", isDirectory: true)
+            .appendingPathComponent(url.lastPathComponent, isDirectory: true)
         let keys: Set<URLResourceKey> = [.contentModificationDateKey]
         let files = (try? FileManager.default.contentsOfDirectory(
             at: directory,
@@ -357,7 +356,7 @@ enum PersistenceStore {
     private static func preserveCorruptFile(at url: URL) {
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         let destination = url.deletingLastPathComponent()
-            .appending(path: "\(url.lastPathComponent).corrupt-\(Int(Date.now.timeIntervalSince1970))")
+            .appendingPathComponent("\(url.lastPathComponent).corrupt-\(Int(Date.now.timeIntervalSince1970))")
         try? FileManager.default.moveItem(at: url, to: destination)
     }
 

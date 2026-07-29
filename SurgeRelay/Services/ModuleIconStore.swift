@@ -3,15 +3,15 @@ import Foundation
 actor ModuleIconStore {
     nonisolated static var directoryURL: URL {
         PersistenceStore.cacheDirectoryURL
-            .appending(path: "Icons", directoryHint: .isDirectory)
+            .appendingPathComponent("Icons", isDirectory: true)
     }
 
     nonisolated static func cachedURL(for moduleID: UUID) -> URL {
-        directoryURL.appending(path: moduleID.uuidString.lowercased())
+        directoryURL.appendingPathComponent(moduleID.uuidString.lowercased())
     }
 
     private nonisolated static func legacyCachedURL(for moduleID: UUID) -> URL {
-        directoryURL.appending(path: moduleID.uuidString.lowercased() + ".image")
+        directoryURL.appendingPathComponent(moduleID.uuidString.lowercased() + ".image")
     }
 
     func cacheIcon(from url: URL, for moduleID: UUID, force: Bool = false) async throws {

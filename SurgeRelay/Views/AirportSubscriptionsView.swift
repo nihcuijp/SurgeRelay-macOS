@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct AirportSubscriptionsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
     @State private var editorRoute: AirportEditorRoute?
     @State private var previewRoute: AirportPreviewRoute?
     @State private var targetEditorRoute: ConfigurationTargetEditorRoute?
@@ -74,15 +74,15 @@ struct AirportSubscriptionsView: View {
         }
         .sheet(item: $editorRoute) { route in
             AirportSubscriptionEditor(subscription: route.subscription)
-                .environment(model)
+                .environmentObject(model)
         }
         .sheet(item: $previewRoute) { route in
             AirportSubscriptionPreview(subscriptionID: route.subscriptionID)
-                .environment(model)
+                .environmentObject(model)
         }
         .sheet(item: $targetEditorRoute) { route in
             ConfigurationTargetEditor(target: route.target)
-                .environment(model)
+                .environmentObject(model)
         }
         .confirmationDialog(
             "删除“\(deleteCandidate?.name ?? "")”？",
@@ -294,7 +294,7 @@ private struct ConfigurationTargetEditorRoute: Identifiable {
 }
 
 private struct ConfigurationTargetEditor: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
     @Environment(\.dismiss) private var dismiss
     let target: SurgeConfigurationTarget?
     @State private var path: String
@@ -360,7 +360,7 @@ private struct ConfigurationTargetEditor: View {
 }
 
 private struct AirportSubscriptionPreview: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
     @Environment(\.dismiss) private var dismiss
     let subscriptionID: UUID
     @State private var content = ""
@@ -489,7 +489,7 @@ private struct WrappingPlainTextView: NSViewRepresentable {
 }
 
 private struct AirportSubscriptionEditor: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
     @Environment(\.dismiss) private var dismiss
     let subscription: AirportSubscription?
     @State private var draft: AirportSubscriptionDraft

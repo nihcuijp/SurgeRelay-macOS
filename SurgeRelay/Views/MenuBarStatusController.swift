@@ -139,7 +139,6 @@ final class MenuBarStatusController: NSObject, NSMenuDelegate {
 }
 
 struct MenuBarStatusHost: View {
-    @Environment(\.openWindow) private var openWindow
     let isEnabled: Bool
     let model: AppModel
     let updater: SPUUpdater
@@ -149,28 +148,9 @@ struct MenuBarStatusHost: View {
             isEnabled: isEnabled,
             model: model,
             updater: updater,
-            openMainWindow: { presentWindow(id: SurgeRelayWindow.main) },
-            openSettingsWindow: { presentWindow(id: SurgeRelayWindow.settings) }
+            openMainWindow: SurgeRelayWindowController.showMainWindow,
+            openSettingsWindow: SurgeRelayWindowController.showSettings
         )
-    }
-
-    private func presentWindow(id: String) {
-        NSApp.setActivationPolicy(.regular)
-        openWindow(id: id)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            let normalWindows = NSApp.windows.filter { $0.level == .normal && $0.canBecomeMain }
-            let window: NSWindow?
-            if id == SurgeRelayWindow.settings {
-                window = normalWindows.first(where: { $0.title == "设置" })
-            } else {
-                window = normalWindows.first(where: { $0.title != "设置" })
-            }
-            window?.deminiaturize(nil)
-            window?.level = .normal
-            NSRunningApplication.current.activate(options: [.activateAllWindows, .activateIgnoringOtherApps])
-            window?.makeKeyAndOrderFront(nil)
-            window?.orderFrontRegardless()
-        }
     }
 }
 

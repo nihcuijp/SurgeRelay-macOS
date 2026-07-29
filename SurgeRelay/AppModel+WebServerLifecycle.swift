@@ -152,7 +152,7 @@ extension AppModel {
             let maxDelay = 30.0
             while !Task.isCancelled {
                 if delay > 0 {
-                    try? await Task.sleep(for: .seconds(delay))
+                    try? await CompatibilitySleep.seconds(delay)
                 }
                 guard !Task.isCancelled, let self, self.webServerShouldRun else { return }
                 guard (1...65_535).contains(self.settings.webServerPort),

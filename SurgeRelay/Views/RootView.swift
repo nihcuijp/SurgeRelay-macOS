@@ -2,17 +2,14 @@ import AppKit
 import SwiftUI
 
 /// The module list lives directly in the sidebar of a two-column
-/// NavigationSplitView (see `ModulesView`); settings are opened from the app menu.
+/// NavigationView (see `ModulesView`); settings are opened from the app menu.
 struct RootView: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.openWindow) private var openWindow
+    @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        @Bindable var model = model
-
         Group {
             if model.deviceMode == .client, !model.hasConfiguredRemoteServer {
-                ContentUnavailableView {
+                CompatibilityUnavailableView {
                     Label("尚未设置服务器", systemImage: "network.slash")
                 } description: {
                     Text("请完成欢迎向导，输入服务器 Mac 的 Ponte 地址，例如 johnsmac.sgponte。")
@@ -20,10 +17,10 @@ struct RootView: View {
                     Button("打开欢迎向导") {
                         model.presentWelcomeWizard(allowDismiss: true)
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
                 }
             } else if model.deviceMode == .client, model.remoteConnectionState.isUnavailable {
-                ContentUnavailableView {
+                CompatibilityUnavailableView {
                     Label("服务器无响应", systemImage: "wifi.exclamationmark")
                 } description: {
                     Text(unavailableDescription)
@@ -31,13 +28,13 @@ struct RootView: View {
                     Button("重新连接") {
                         model.startRemoteSessionIfNeeded(force: true)
                     }
-                    .buttonStyle(.glassProminent)
+                    .buttonStyle(.borderedProminent)
                     Button("设置") {
-                        openWindow(id: SurgeRelayWindow.settings)
+                        SurgeRelayWindowController.showSettings()
                     }
                 }
             } else if model.deviceMode == .client, !model.remoteConnectionState.isOperational {
-                ContentUnavailableView {
+                CompatibilityUnavailableView {
                     Label("正在连接服务器", systemImage: "network")
                 } description: {
                     Text("正在通过 Surge Ponte 连接服务器 Mac…")
@@ -46,7 +43,7 @@ struct RootView: View {
                         ProgressView()
                             .controlSize(.small)
                         Button("设置") {
-                            openWindow(id: SurgeRelayWindow.settings)
+                            SurgeRelayWindowController.showSettings()
                         }
                     }
                 }
@@ -57,7 +54,7 @@ struct RootView: View {
         .background(MainWindowCloseBehavior(deviceMode: model.deviceMode))
         .sheet(isPresented: $model.presentsConfigurationWelcome) {
             WelcomeWizardView()
-                .environment(model)
+                .environmentObject(model)
         }
         .alert(item: $model.remoteVersionMismatch) { mismatch in
             Alert(

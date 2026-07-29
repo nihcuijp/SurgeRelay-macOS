@@ -41,7 +41,7 @@ private struct ModuleNavigationButtons: View {
 
 
 struct ModulesView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
     @State private var searchText = ""
     @State private var editorRoute: ModuleEditorRoute?
     @State private var iconEditorContext: IconEditorContext?
@@ -448,11 +448,11 @@ struct ModulesView: View {
         .task(id: contentIndexToken) { await rebuildContentIndex() }
         .sheet(item: $editorRoute) { route in
             ModuleEditorView(module: route.module)
-                .environment(model)
+                .environmentObject(model)
         }
         .sheet(item: $iconEditorContext) { context in
             IconEditorView(context: context)
-                .environment(model)
+                .environmentObject(model)
         }
         .confirmationDialog(
             "删除“\(deleteCandidate?.name ?? "")”？",
@@ -562,7 +562,7 @@ struct ModulesView: View {
 }
 
 private struct AirportSubscriptionSummaryRow: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
 
     var body: some View {
         HStack(spacing: 9) {
@@ -584,7 +584,7 @@ private struct AirportSubscriptionSummaryRow: View {
 }
 
 private struct CombinedModuleRow: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
     let platform: RelayPlatform
 
     var body: some View {
@@ -620,7 +620,7 @@ private struct CombinedModuleRow: View {
 }
 
 private struct CombinedModuleDetailView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
     let platform: RelayPlatform
 
     private var latestUpdateAt: Date? {
@@ -784,7 +784,7 @@ private struct ModuleEditorRoute: Identifiable {
 }
 
 private struct ModuleRow: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
     let module: RelayModule
 
     var body: some View {
@@ -809,7 +809,7 @@ private struct ModuleRow: View {
 }
 
 private struct ModuleDetailView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
     @State private var argumentInfo = ModuleArgumentInfo()
     @State private var savedArgumentValues: [String: String] = [:]
     @State private var pendingArgumentValues: [String: String] = [:]
@@ -1158,7 +1158,7 @@ enum IconEditorContext: Identifiable, Hashable {
 }
 
 struct IconEditorView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model
     @Environment(\.dismiss) private var dismiss
     let context: IconEditorContext
 

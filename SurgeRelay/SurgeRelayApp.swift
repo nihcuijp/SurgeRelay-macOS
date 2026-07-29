@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import CoreServices
 import Sparkle
 import SwiftUI
@@ -61,15 +62,30 @@ enum SurgeRelaySettingsNavigation {
 }
 
 @MainActor
-private struct SurgeRelayAppInfoCommands: Commands {
-    @Environment(\.openWindow) private var openWindow
+enum SurgeRelayWindowController {
+    static func showSettings() {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
 
+    static func showMainWindow() {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        let window = NSApp.windows.first(where: { $0.canBecomeMain && $0.level == .normal })
+        window?.deminiaturize(nil)
+        window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+@MainActor
+private struct SurgeRelayAppInfoCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("关于 Surge Relay") {
                 NSApp.setActivationPolicy(.regular)
                 SurgeRelaySettingsNavigation.requestAbout()
-                openWindow(id: SurgeRelayWindow.settings)
+                SurgeRelayWindowController.showSettings()
                 NSApp.activate(ignoringOtherApps: true)
             }
         }
@@ -77,12 +93,10 @@ private struct SurgeRelayAppInfoCommands: Commands {
 }
 
 private struct SurgeRelaySettingsCommands: Commands {
-    @Environment(\.openWindow) private var openWindow
-
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
             Button("设置…") {
-                openWindow(id: SurgeRelayWindow.settings)
+                SurgeRelayWindowController.showSettings()
             }
             .keyboardShortcut(",", modifiers: .command)
         }
@@ -165,11 +179,12 @@ private struct SurgeRelayRuntimeHost<Content: View>: View {
 @main
 struct SurgeRelayApp: App {
     @NSApplicationDelegateAdaptor(SurgeRelayAppDelegate.self) private var appDelegate
-    @State private var model = AppModel()
+    @StateObject private var model: AppModel
     private let updaterDelegate: SurgeRelayUpdaterDelegate
     private let updaterController: SPUStandardUpdaterController
 
     init() {
+        let model = AppModel()
         let updaterDelegate = SurgeRelayUpdaterDelegate()
         self.updaterDelegate = updaterDelegate
         updaterController = SPUStandardUpdaterController(
@@ -177,6 +192,7 @@ struct SurgeRelayApp: App {
             updaterDelegate: updaterDelegate,
             userDriverDelegate: nil
         )
+        _model = StateObject(wrappedValue: model)
     }
 
     private var menuBarIconOpacity: Double {
@@ -195,10 +211,10 @@ struct SurgeRelayApp: App {
     }()
 
     var body: some Scene {
-        Window("Surge Relay", id: SurgeRelayWindow.main) {
+        WindowGroup("Surge Relay") {
             SurgeRelayRuntimeHost(model: model) {
                 RootView()
-                    .environment(model)
+                    .environmentObject(model)
                     .environment(\.locale, Locale(identifier: "zh_CN"))
             }
             .frame(minWidth: 920, minHeight: 640)
@@ -213,9 +229,6 @@ struct SurgeRelayApp: App {
         }
         .windowStyle(.automatic)
         .windowToolbarStyle(.unified(showsTitle: false))
-        .windowResizability(.contentMinSize)
-        .defaultSize(width: 1100, height: 720)
-        .defaultLaunchBehavior(.presented)
         .commands {
             SurgeRelayAppInfoCommands()
             CommandGroup(after: .appInfo) {
@@ -231,16 +244,12 @@ struct SurgeRelayApp: App {
             }
         }
 
-        Window("设置", id: SurgeRelayWindow.settings) {
+        Settings {
             SettingsView()
-                .environment(model)
+                .environmentObject(model)
                 .environment(\.locale, Locale(identifier: "zh_CN"))
                 .frame(minWidth: 760, minHeight: 560)
         }
-        .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 800, height: 620)
-        .windowResizability(.contentMinSize)
-        .restorationBehavior(.disabled)
 
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ModuleEditorView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let module: RelayModule?
     @State private var draft: ModuleDraft
@@ -52,7 +52,7 @@ struct ModuleEditorView: View {
                 }
                 Section {
                     Button {
-                        withAnimation(.snappy) { isAdvancedExpanded.toggle() }
+                        withAnimation(.easeInOut(duration: 0.2)) { isAdvancedExpanded.toggle() }
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "chevron.right")
@@ -82,8 +82,7 @@ struct ModuleEditorView: View {
                     Text("Loon 与 Quantumult X 来源可在这里使用 Script‑Hub 原有的转换控制。")
                 }
             }
-            .formStyle(.grouped)
-            .onChange(of: draft.sourceURL) { _, newValue in
+            .onChange(of: draft.sourceURL) { newValue in
                 autofillName(from: newValue)
             }
 
@@ -121,7 +120,7 @@ struct ModuleEditorView: View {
         let fallback = FilenameSanitizer.suggestedName(from: trimmed)
             .replacingOccurrences(of: "-", with: " ")
         nameLookup = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(500))
+            try? await CompatibilitySleep.milliseconds(500)
             guard !Task.isCancelled, draft.name.isEmpty else { return }
             var request = URLRequest(url: url)
             request.setValue("Surge Relay", forHTTPHeaderField: "User-Agent")

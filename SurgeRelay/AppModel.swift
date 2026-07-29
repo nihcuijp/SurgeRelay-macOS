@@ -1,75 +1,74 @@
 import AppKit
+import Combine
 import Foundation
-import Observation
 import CryptoKit
 
 @MainActor
-@Observable
-final class AppModel {
+final class AppModel: ObservableObject {
     static let combinedModuleSelectionID = RelayPlatform.ios.selectionID
 
-    var modules: [RelayModule]
-    var airportSubscriptions: [AirportSubscription]
-    var surgeConfigurationTargets: [SurgeConfigurationTarget]
-    var settings: AppSettings
-    var upstreamState: ScriptHubUpstreamState
-    var selectedModuleID: UUID?
-    var isWorking = false
-    var statusMessage = "准备就绪"
-    var presentedError: String?
-    var githubToken: String
-    var navigationRequest: SidebarDestination?
+    @Published var modules: [RelayModule]
+    @Published var airportSubscriptions: [AirportSubscription]
+    @Published var surgeConfigurationTargets: [SurgeConfigurationTarget]
+    @Published var settings: AppSettings
+    @Published var upstreamState: ScriptHubUpstreamState
+    @Published var selectedModuleID: UUID?
+    @Published var isWorking = false
+    @Published var statusMessage = "准备就绪"
+    @Published var presentedError: String?
+    @Published var githubToken: String
+    @Published var navigationRequest: SidebarDestination?
     /// First-run setup presentation state.
-    var presentsConfigurationWelcome = false
-    var configurationWelcomeError: String?
-    var configurationWelcomeLoadedExistingConfiguration = false
+    @Published var presentsConfigurationWelcome = false
+    @Published var configurationWelcomeError: String?
+    @Published var configurationWelcomeLoadedExistingConfiguration = false
     /// When true, the welcome sheet can be dismissed (menu-bar review entry).
-    var configurationWelcomeAllowsDismiss = false
-    var synchronizationCompletedCount = 0
-    var synchronizationTotalCount = 0
-    var synchronizingModuleID: UUID?
-    var webServerState: WebServerRuntimeState = .stopped
-    var updateHistory: [UpdateHistoryEntry]
-    var deviceMode: RelayDeviceMode
-    var ponteServerAddress: String
-    var remoteConnectionState: RemoteConnectionState = .idle
-    var remoteVersionMismatch: RemoteVersionMismatch?
-    var airportConfigurationPreviewRevision = 0
-    var remoteAirportCacheIDs = Set<UUID>()
+    @Published var configurationWelcomeAllowsDismiss = false
+    @Published var synchronizationCompletedCount = 0
+    @Published var synchronizationTotalCount = 0
+    @Published var synchronizingModuleID: UUID?
+    @Published var webServerState: WebServerRuntimeState = .stopped
+    @Published var updateHistory: [UpdateHistoryEntry]
+    @Published var deviceMode: RelayDeviceMode
+    @Published var ponteServerAddress: String
+    @Published var remoteConnectionState: RemoteConnectionState = .idle
+    @Published var remoteVersionMismatch: RemoteVersionMismatch?
+    @Published var airportConfigurationPreviewRevision = 0
+    @Published var remoteAirportCacheIDs = Set<UUID>()
 
-    @ObservationIgnored private let scriptHubClient = ScriptHubClient()
-    @ObservationIgnored private let sourceRevisionService = SourceRevisionService()
-    @ObservationIgnored private let upstreamService = ScriptHubUpstreamService()
-    @ObservationIgnored private let engineStore = EngineStore()
-    @ObservationIgnored private let githubClient = GitHubClient()
-    @ObservationIgnored private let fileStore = ModuleFileStore()
-    @ObservationIgnored private let iconStore = ModuleIconStore()
-    @ObservationIgnored private let processingWorker = ModuleProcessingWorker()
-    @ObservationIgnored let webServer = WebManagementServer()
-    @ObservationIgnored private var schedulerTask: Task<Void, Never>?
-    @ObservationIgnored private var synchronizationTask: Task<Void, Never>?
-    @ObservationIgnored private var synchronizationRequestID = UUID()
-    @ObservationIgnored private var combinedRebuildTask: Task<Void, Never>?
-    @ObservationIgnored private var automaticUpdateTask: Task<Void, Never>?
-    @ObservationIgnored private var automaticPublishTask: Task<Void, Never>?
-    @ObservationIgnored private var individualOutputMonitorTask: Task<Void, Never>?
-    @ObservationIgnored private var individualOutputMutationsInProgress = Set<UUID>()
-    @ObservationIgnored private var activeWorkToken: UUID?
-    @ObservationIgnored private var localChangeGeneration = 0
-    @ObservationIgnored private var hasStarted = false
-    @ObservationIgnored private var configurationExistedBeforeLaunch = false
-    @ObservationIgnored var remoteSessionTask: Task<Void, Never>?
-    @ObservationIgnored var webServerShouldRun = false
-    @ObservationIgnored var webServerRestartTask: Task<Void, Never>?
-    @ObservationIgnored var webServerActivityToken: NSObjectProtocol?
-    @ObservationIgnored var networkPathMonitor: NetworkPathMonitor?
-    @ObservationIgnored var appActiveObserver: NSObjectProtocol?
-    @ObservationIgnored var sleepObserver: NSObjectProtocol?
-    @ObservationIgnored var wakeObserver: NSObjectProtocol?
-    @ObservationIgnored var isSystemSleeping = false
-    @ObservationIgnored var airportConfigurationPreviewCache: String?
-    @ObservationIgnored private var pendingModuleUpdateIDs = Set<UUID>()
-    @ObservationIgnored private let automaticPublishDebounce: Duration = .seconds(15)
+    private let scriptHubClient = ScriptHubClient()
+    private let sourceRevisionService = SourceRevisionService()
+    private let upstreamService = ScriptHubUpstreamService()
+    private let engineStore = EngineStore()
+    private let githubClient = GitHubClient()
+    private let fileStore = ModuleFileStore()
+    private let iconStore = ModuleIconStore()
+    private let processingWorker = ModuleProcessingWorker()
+    let webServer = WebManagementServer()
+    private var schedulerTask: Task<Void, Never>?
+    private var synchronizationTask: Task<Void, Never>?
+    private var synchronizationRequestID = UUID()
+    private var combinedRebuildTask: Task<Void, Never>?
+    private var automaticUpdateTask: Task<Void, Never>?
+    private var automaticPublishTask: Task<Void, Never>?
+    private var individualOutputMonitorTask: Task<Void, Never>?
+    private var individualOutputMutationsInProgress = Set<UUID>()
+    private var activeWorkToken: UUID?
+    private var localChangeGeneration = 0
+    private var hasStarted = false
+    private var configurationExistedBeforeLaunch = false
+    var remoteSessionTask: Task<Void, Never>?
+    var webServerShouldRun = false
+    var webServerRestartTask: Task<Void, Never>?
+    var webServerActivityToken: NSObjectProtocol?
+    var networkPathMonitor: NetworkPathMonitor?
+    var appActiveObserver: NSObjectProtocol?
+    var sleepObserver: NSObjectProtocol?
+    var wakeObserver: NSObjectProtocol?
+    var isSystemSleeping = false
+    var airportConfigurationPreviewCache: String?
+    private var pendingModuleUpdateIDs = Set<UUID>()
+    private let automaticPublishDebounce: TimeInterval = 15
 
     private func beginWork() -> UUID? {
         guard activeWorkToken == nil else { return nil }
@@ -626,7 +625,7 @@ final class AppModel {
         let seconds = settings.refreshIntervalMinutes * 60
         schedulerTask = Task { [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(seconds))
+                try? await CompatibilitySleep.seconds(seconds)
                 guard !Task.isCancelled else { return }
                 await self?.updateAll()
             }
@@ -902,10 +901,10 @@ final class AppModel {
         synchronizationRequestID = requestID
         statusMessage = synchronizationInProgressMessage
         let task = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(200))
+            try? await CompatibilitySleep.milliseconds(200)
             guard !Task.isCancelled, let self, self.synchronizationRequestID == requestID else { return }
             while self.isWorking, !Task.isCancelled, self.synchronizationRequestID == requestID {
-                try? await Task.sleep(for: .milliseconds(100))
+                try? await CompatibilitySleep.milliseconds(100)
             }
             guard !Task.isCancelled, self.synchronizationRequestID == requestID else { return }
             await self.performSynchronization(limitingTo: moduleIDs)
@@ -1164,17 +1163,17 @@ final class AppModel {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 请求受限，已暂停上传，将自动重试。"
             presentedError = nil
-            scheduleAutomaticPublish(after: .seconds(retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
         } catch RelayError.githubRepositoryBusy(let retryAt) {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 分支有并发更新，已重新排队。"
             presentedError = nil
-            scheduleAutomaticPublish(after: .seconds(retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
         } catch RelayError.cloudflarePropagationPending(let retryAt) {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 已发布，Cloudflare 正在刷新，将自动复查。"
             presentedError = nil
-            scheduleAutomaticPublish(after: .seconds(retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
         } catch {
             guard !Task.isCancelled else { return }
             setSynchronizationFailure(error.localizedDescription)
@@ -1206,10 +1205,10 @@ final class AppModel {
     private func kickPendingModuleUpdates() {
         automaticUpdateTask?.cancel()
         automaticUpdateTask = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(350))
+            try? await CompatibilitySleep.milliseconds(350)
             guard !Task.isCancelled, let self else { return }
             while self.isWorking, !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(100))
+                try? await CompatibilitySleep.milliseconds(100)
             }
             guard !Task.isCancelled else { return }
             let toUpdate = self.pendingModuleUpdateIDs
@@ -1226,7 +1225,7 @@ final class AppModel {
     }
 
     private func scheduleAutomaticPublish(
-        after delay: Duration? = nil,
+        after delay: TimeInterval? = nil,
         requiresAutomaticPublishing: Bool = true
     ) {
         guard settings.storageMode == .gitHub,
@@ -1237,13 +1236,13 @@ final class AppModel {
         automaticPublishTask = Task { [weak self] in
             guard let self else { return }
             do {
-                try await Task.sleep(for: delay ?? self.automaticPublishDebounce)
+                try await CompatibilitySleep.seconds(delay ?? self.automaticPublishDebounce)
             } catch {
                 return
             }
             guard !Task.isCancelled else { return }
             while self.isWorking, !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(250))
+                try? await CompatibilitySleep.milliseconds(250)
             }
             guard !Task.isCancelled,
                   self.settings.storageMode == .gitHub,
@@ -1272,7 +1271,7 @@ final class AppModel {
                 self.statusMessage = "GitHub 请求受限，已暂停上传，将自动重试。"
                 Task { @MainActor [weak self] in
                     self?.scheduleAutomaticPublish(
-                        after: .seconds(retryDelay),
+                        after: retryDelay,
                         requiresAutomaticPublishing: requiresAutomaticPublishing
                     )
                 }
@@ -1282,7 +1281,7 @@ final class AppModel {
                 self.statusMessage = "GitHub 分支有并发更新，已重新排队。"
                 Task { @MainActor [weak self] in
                     self?.scheduleAutomaticPublish(
-                        after: .seconds(retryDelay),
+                        after: retryDelay,
                         requiresAutomaticPublishing: requiresAutomaticPublishing
                     )
                 }
@@ -1292,7 +1291,7 @@ final class AppModel {
                 self.statusMessage = "GitHub 已发布，Cloudflare 正在刷新，将自动复查。"
                 Task { @MainActor [weak self] in
                     self?.scheduleAutomaticPublish(
-                        after: .seconds(retryDelay),
+                        after: retryDelay,
                         requiresAutomaticPublishing: requiresAutomaticPublishing
                     )
                 }
@@ -1411,9 +1410,9 @@ final class AppModel {
             throw RelayError.cloudflareNotConfigured
         }
 
-        let retryDelays: [Duration] = [.zero, .seconds(2), .seconds(5), .seconds(10)]
+        let retryDelays: [TimeInterval] = [0, 2, 5, 10]
         for delay in retryDelays {
-            if delay > .zero { try await Task.sleep(for: delay) }
+            if delay > 0 { try await CompatibilitySleep.seconds(delay) }
             var components = URLComponents(url: url, resolvingAgainstBaseURL: false)
             if var queryItems = components?.queryItems {
                 queryItems.append(URLQueryItem(name: "surge-relay-check", value: expected.sha256String))
@@ -1451,17 +1450,17 @@ final class AppModel {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 请求受限，已暂停上传，将自动重试。"
             presentedError = nil
-            scheduleAutomaticPublish(after: .seconds(retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
         } catch RelayError.githubRepositoryBusy(let retryAt) {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 分支有并发更新，已重新排队。"
             presentedError = nil
-            scheduleAutomaticPublish(after: .seconds(retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
         } catch RelayError.cloudflarePropagationPending(let retryAt) {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 已发布，Cloudflare 正在刷新，将自动复查。"
             presentedError = nil
-            scheduleAutomaticPublish(after: .seconds(retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
         } catch {
             setSynchronizationFailure(error.localizedDescription)
             presentedError = error.localizedDescription
@@ -1528,10 +1527,10 @@ final class AppModel {
         let willSynchronize = settings.storageMode == .local || settings.automaticallyPublish
         if willSynchronize { statusMessage = synchronizationInProgressMessage }
         combinedRebuildTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .milliseconds(450))
+            try? await CompatibilitySleep.milliseconds(450)
             guard !Task.isCancelled, let self else { return }
             while self.isWorking, !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(100))
+                try? await CompatibilitySleep.milliseconds(100)
             }
             guard !Task.isCancelled else { return }
             let rebuilt = await self.rebuildCombinedFromCache()
@@ -1800,7 +1799,7 @@ final class AppModel {
         guard settings.storageMode == .local else { return }
         individualOutputMonitorTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(30))
+                try? await CompatibilitySleep.seconds(30)
                 guard !Task.isCancelled, let self else { return }
                 await self.reconcileIndividualICloudOutputs()
             }
