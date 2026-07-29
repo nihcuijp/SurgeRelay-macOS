@@ -1,4 +1,4 @@
-import CoreServices
+@preconcurrency import CoreServices
 import ServiceManagement
 
 @MainActor
@@ -15,7 +15,7 @@ enum LaunchAtLoginService {
 
         guard let loginItems = LSSharedFileListCreate(
             nil,
-            kLSSharedFileListSessionLoginItems.takeRetainedValue(),
+            kLSSharedFileListSessionLoginItems.takeUnretainedValue(),
             nil
         )?.takeRetainedValue() else {
             throw RelayError.invalidOutput("无法访问登录项列表。")
@@ -30,7 +30,15 @@ enum LaunchAtLoginService {
         }
 
         if enabled, existing == nil {
-            LSSharedFileListInsertItemURL(loginItems, kLSSharedFileListItemLast, nil, nil, appURL, nil, nil)
+            LSSharedFileListInsertItemURL(
+                loginItems,
+                kLSSharedFileListItemLast.takeUnretainedValue(),
+                nil,
+                nil,
+                appURL,
+                nil,
+                nil
+            )
         } else if !enabled, let existing {
             LSSharedFileListItemRemove(loginItems, existing)
         }

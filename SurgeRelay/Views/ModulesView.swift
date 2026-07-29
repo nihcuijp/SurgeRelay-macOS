@@ -353,23 +353,6 @@ struct ModulesView: View {
             .safeAreaBar(edge: .bottom, spacing: 0) { statusCard }
             .navigationSplitViewColumnWidth(min: 280, ideal: 300, max: 380)
             .navigationTitle("模块")
-            .toolbar {
-                if columnVisibility != .detailOnly {
-                    ToolbarItemGroup(placement: .primaryAction) {
-                        Button {
-                            editorRoute = ModuleEditorRoute(module: nil)
-                        } label: {
-                            Label("添加模块", systemImage: "plus")
-                        }
-                        Button {
-                            Task { await model.updateAll() }
-                        } label: {
-                            Label("更新全部", systemImage: "arrow.clockwise")
-                        }
-                        .disabled(model.modules.isEmpty || model.isWorking)
-                    }
-                }
-            }
         } detail: {
             Group {
                 if let kind = selectionKind {
@@ -1257,7 +1240,6 @@ struct IconEditorView: View {
         } message: {
             Text(errorMessage ?? "")
         }
-        .dialogSeverity(.critical)
     }
 
     private var manualIconSection: some View {
