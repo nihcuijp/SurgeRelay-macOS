@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import CoreServices
 import Sparkle
 import SwiftUI
@@ -28,34 +29,55 @@ enum SurgeRelaySettingsNavigation {
 }
 
 @MainActor
-private struct SurgeRelayAppInfoCommands: Commands {
-    @Environment(\.openWindow) private var openWindow
+enum SurgeRelayWindowController {
+    static func showSettings() {
+        NSApp.setActivationPolicy(.regular)
+        let selector: Selector
+        if #available(macOS 13.0, *) {
+            selector = Selector(("showSettingsWindow:"))
+        } else {
+            selector = Selector(("showPreferencesWindow:"))
+        }
+        NSApp.sendAction(selector, to: nil, from: nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
 
+    static func showMainWindow() {
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+        let window = NSApp.windows.first(where: {
+            $0.canBecomeMain && $0.level == .normal && $0.title == "Surge Relay"
+        }) ?? NSApp.windows.first(where: { $0.canBecomeMain && $0.level == .normal })
+        window?.deminiaturize(nil)
+        window?.makeKeyAndOrderFront(nil)
+    }
+}
+
+@MainActor
+private struct SurgeRelayAppInfoCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("关于 Surge Relay") {
-                NSApp.setActivationPolicy(.regular)
                 SurgeRelaySettingsNavigation.requestAbout()
-                openWindow(id: SurgeRelayWindow.settings)
-                NSApp.activate(ignoringOtherApps: true)
+                SurgeRelayWindowController.showSettings()
             }
         }
     }
 }
 
+@MainActor
 private struct SurgeRelaySettingsCommands: Commands {
-    @Environment(\.openWindow) private var openWindow
-
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
             Button("设置…") {
-                openWindow(id: SurgeRelayWindow.settings)
+                SurgeRelayWindowController.showSettings()
             }
             .keyboardShortcut(",", modifiers: .command)
         }
     }
 }
 
+@MainActor
 final class SurgeRelayAppDelegate: NSObject, NSApplicationDelegate {
     private var launchedAsLoginItem = false
 
@@ -100,6 +122,119 @@ final class SurgeRelayAppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+@MainActor
+private final class SurgeRelayStatusItemController: NSObject, NSMenuDelegate {
+    private let model: AppModel
+    private let updater: SPUUpdater
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private var cancellable: AnyCancellable?
+
+    init(model: AppModel, updater: SPUUpdater) {
+        self.model = model
+        self.updater = updater
+        super.init()
+
+        if let button = statusItem.button {
+            button.image = SurgeRelayApp.menuBarIcon
+            button.imagePosition = .imageOnly
+            button.toolTip = "Surge Relay"
+        }
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+        cancellable = model.objectWillChange.sink { [weak self] _ in
+            DispatchQueue.main.async { self?.updateIcon() }
+        }
+        updateIcon()
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+
+        let status = NSMenuItem(title: statusTitle, action: nil, keyEquivalent: "")
+        status.isEnabled = false
+        menu.addItem(status)
+        menu.addItem(.separator())
+        menu.addItem(item("更新全部模块", action: #selector(updateAll)))
+        if model.combinedRawURL(for: .ios) != nil {
+            menu.addItem(item("拷贝总订阅地址", action: #selector(copyCombinedURL)))
+        }
+        menu.addItem(.separator())
+
+        if model.deviceMode == .server {
+            let automatic = item("自动同步", action: #selector(toggleAutomaticPublishing))
+            automatic.state = model.settings.automaticallyPublish ? .on : .off
+            menu.addItem(automatic)
+            let login = item("登录时启动", action: #selector(toggleLaunchAtLogin))
+            login.state = model.settings.launchAtLogin ? .on : .off
+            menu.addItem(login)
+            menu.addItem(.separator())
+        }
+
+        menu.addItem(item("打开 Surge Relay", action: #selector(showMainWindow)))
+        menu.addItem(item("检查更新…", action: #selector(checkForUpdates)))
+        menu.addItem(item("设置…", action: #selector(showSettings), keyEquivalent: ","))
+        menu.addItem(.separator())
+        menu.addItem(item("退出 Surge Relay", action: #selector(terminate)))
+    }
+
+    private func item(_ title: String, action: Selector, keyEquivalent: String = "") -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: keyEquivalent)
+        item.target = self
+        return item
+    }
+
+    private var statusTitle: String {
+        if model.isWorking {
+            return model.statusMessage
+        }
+        if model.deviceMode == .client, model.remoteConnectionState.isUnavailable {
+            return "服务器无响应"
+        }
+        return "Surge Relay 已就绪"
+    }
+
+    private func updateIcon() {
+        statusItem.button?.alphaValue = model.deviceMode == .client
+            && model.remoteConnectionState.shouldDimMenuBarIcon ? 0.35 : 1
+    }
+
+    @objc private func updateAll() {
+        Task { await model.updateAll() }
+    }
+
+    @objc private func copyCombinedURL() {
+        guard let url = model.combinedRawURL(for: .ios) else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(url.absoluteString, forType: .string)
+    }
+
+    @objc private func toggleAutomaticPublishing() {
+        model.settings.automaticallyPublish.toggle()
+        model.saveSettings()
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        model.setLaunchAtLogin(!model.settings.launchAtLogin)
+    }
+
+    @objc private func showMainWindow() {
+        SurgeRelayWindowController.showMainWindow()
+    }
+
+    @objc private func checkForUpdates() {
+        updater.checkForUpdates()
+    }
+
+    @objc private func showSettings() {
+        SurgeRelayWindowController.showSettings()
+    }
+
+    @objc private func terminate() {
+        NSApp.terminate(nil)
+    }
+}
+
 /// Starts AppModel runtime at process scope so menu-bar-only mode keeps serving clients.
 private struct SurgeRelayRuntimeHost<Content: View>: View {
     let model: AppModel
@@ -114,25 +249,29 @@ private struct SurgeRelayRuntimeHost<Content: View>: View {
 }
 
 @main
+@MainActor
 struct SurgeRelayApp: App {
     @NSApplicationDelegateAdaptor(SurgeRelayAppDelegate.self) private var appDelegate
-    @State private var model = AppModel()
+    @StateObject private var model: AppModel
     private let updaterController: SPUStandardUpdaterController
+    private let statusItemController: SurgeRelayStatusItemController
 
     init() {
-        updaterController = SPUStandardUpdaterController(
+        let model = AppModel()
+        let updaterController = SPUStandardUpdaterController(
             startingUpdater: true,
             updaterDelegate: nil,
             userDriverDelegate: nil
         )
+        _model = StateObject(wrappedValue: model)
+        self.updaterController = updaterController
+        statusItemController = SurgeRelayStatusItemController(
+            model: model,
+            updater: updaterController.updater
+        )
     }
 
-    private var menuBarIconOpacity: Double {
-        guard model.deviceMode == .client else { return 1 }
-        return model.remoteConnectionState.shouldDimMenuBarIcon ? 0.35 : 1
-    }
-
-    private static let menuBarIcon: NSImage = {
+    fileprivate static let menuBarIcon: NSImage = {
         let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .bold)
         let image = NSImage(
             systemSymbolName: "dot.radiowaves.left.and.right",
@@ -143,18 +282,16 @@ struct SurgeRelayApp: App {
     }()
 
     var body: some Scene {
-        Window("Surge Relay", id: SurgeRelayWindow.main) {
+        WindowGroup("Surge Relay") {
             SurgeRelayRuntimeHost(model: model) {
                 RootView()
-                    .environment(model)
+                    .environmentObject(model)
                     .environment(\.locale, Locale(identifier: "zh_CN"))
             }
             .frame(minWidth: 920, minHeight: 640)
         }
         .windowStyle(.automatic)
         .windowToolbarStyle(.unified(showsTitle: false))
-        .windowResizability(.contentMinSize)
-        .defaultSize(width: 1240, height: 760)
         .commands {
             SurgeRelayAppInfoCommands()
             CommandGroup(after: .appInfo) {
@@ -170,30 +307,11 @@ struct SurgeRelayApp: App {
             }
         }
 
-        Window("设置", id: SurgeRelayWindow.settings) {
+        Settings {
             SettingsView()
-                .environment(model)
+                .environmentObject(model)
                 .environment(\.locale, Locale(identifier: "zh_CN"))
                 .frame(minWidth: 760, minHeight: 560)
         }
-        .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 800, height: 620)
-        .windowResizability(.contentMinSize)
-        .restorationBehavior(.disabled)
-
-        MenuBarExtra {
-            SurgeRelayRuntimeHost(model: model) {
-                MenuBarContent(updater: updaterController.updater)
-                    .environment(model)
-                    .environment(\.locale, Locale(identifier: "zh_CN"))
-            }
-        } label: {
-            Image(nsImage: Self.menuBarIcon)
-                // Template menu-bar icons can't use semantic colors reliably;
-                // opacity is the system-native way to show a lighter disconnected state.
-                .opacity(menuBarIconOpacity)
-                .accessibilityLabel("Surge Relay")
-        }
-        .menuBarExtraStyle(.menu)
     }
 }

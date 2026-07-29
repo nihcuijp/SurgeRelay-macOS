@@ -215,7 +215,7 @@ struct ScriptHubAdvancedOptionsView: View {
             Text(title).font(.subheadline.weight(.medium))
             Group {
                 if multiline {
-                    TextField("", text: text, prompt: Text(prompt), axis: .vertical)
+                    TextField("", text: text, prompt: Text(prompt))
                         .lineLimit(2...6)
                 } else {
                     TextField("", text: text, prompt: Text(prompt))

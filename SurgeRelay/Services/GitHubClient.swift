@@ -75,7 +75,7 @@ actor GitHubClient {
     private let session: URLSession
     private let manifestFileName = ".surge-relay-manifest.json"
     private var verifiedPrivateDestinations = Set<String>()
-    private var lastMutationAt: ContinuousClock.Instant?
+    private var lastMutationAt: Date?
 
     init(session: URLSession = .shared) {
         self.session = session
@@ -159,7 +159,7 @@ actor GitHubClient {
                 }
                 let exponentialDelay = min(1_000 * (1 << attempt), 8_000)
                 let jitter = Int.random(in: 150...650)
-                try await Task.sleep(for: .milliseconds(exponentialDelay + jitter))
+                try await CompatibilitySleep.milliseconds(exponentialDelay + jitter)
             }
         }
         throw RelayError.invalidOutput("GitHub 发布重试次数已用尽。")
@@ -465,9 +465,9 @@ actor GitHubClient {
 
     private func pauseBeforeMutation() async throws {
         if let lastMutationAt {
-            let elapsed = lastMutationAt.duration(to: .now)
-            if elapsed < .seconds(1) {
-                try await Task.sleep(for: .seconds(1) - elapsed)
+            let elapsed = Date.now.timeIntervalSince(lastMutationAt)
+            if elapsed < 1 {
+                try await CompatibilitySleep.seconds(1 - elapsed)
             }
         }
         lastMutationAt = .now

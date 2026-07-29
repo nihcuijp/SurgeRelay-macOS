@@ -1,6 +1,78 @@
 import AppKit
 import SwiftUI
 
+/// macOS 12 equivalents for semantic views added to SwiftUI in later releases.
+struct CompatibilityUnavailableView<LabelContent: View, Description: View, Actions: View>: View {
+    private let label: LabelContent
+    private let description: Description
+    private let actions: Actions
+
+    init(
+        @ViewBuilder label: () -> LabelContent,
+        @ViewBuilder description: () -> Description,
+        @ViewBuilder actions: () -> Actions
+    ) {
+        self.label = label()
+        self.description = description()
+        self.actions = actions()
+    }
+
+    var body: some View {
+        VStack(spacing: 12) {
+            label
+                .font(.title2)
+            description
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+            actions
+        }
+        .padding(24)
+        .frame(maxWidth: 520)
+    }
+}
+
+extension CompatibilityUnavailableView where LabelContent == SwiftUI.Label<Text, Image>, Description == EmptyView, Actions == EmptyView {
+    init(_ title: String, systemImage: String) {
+        self.init {
+            Label(title, systemImage: systemImage)
+        } description: {
+            EmptyView()
+        } actions: {
+            EmptyView()
+        }
+    }
+}
+
+extension CompatibilityUnavailableView where LabelContent == SwiftUI.Label<Text, Image>, Actions == EmptyView {
+    init(_ title: String, systemImage: String, description: Description) {
+        self.init {
+            Label(title, systemImage: systemImage)
+        } description: {
+            description
+        } actions: {
+            EmptyView()
+        }
+    }
+}
+
+struct CompatibilityLabeledContent<Content: View>: View {
+    private let title: String
+    private let content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+            Spacer()
+            content
+        }
+    }
+}
+
 struct ModuleIconView: View {
     private static let imageCache: NSCache<NSString, NSImage> = {
         let cache = NSCache<NSString, NSImage>()
@@ -102,7 +174,7 @@ struct RelayCard<Content: View>: View {
         content
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }
 
@@ -142,7 +214,7 @@ struct StatCard: View {
                     .font(.title2)
                     .foregroundStyle(tint)
                     .frame(width: 42, height: 42)
-                    .background(tint.opacity(0.14), in: .rect(cornerRadius: 12))
+                    .background(tint.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(value).font(.system(size: 30, weight: .semibold, design: .rounded))
                     Text(title).font(.headline)
@@ -162,15 +234,14 @@ struct URLCopyButton: View {
             guard !copied else { return }
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(url.absoluteString, forType: .string)
-            withAnimation(.snappy) { copied = true }
+            withAnimation(.easeInOut(duration: 0.2)) { copied = true }
             Task {
-                try? await Task.sleep(for: .seconds(1.5))
-                withAnimation(.snappy) { copied = false }
+                try? await CompatibilitySleep.seconds(1.5)
+                withAnimation(.easeInOut(duration: 0.2)) { copied = false }
             }
         } label: {
             Label(copied ? "已拷贝" : "拷贝地址",
                   systemImage: copied ? "checkmark.circle.fill" : "doc.on.doc")
-                .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.bordered)
         .tint(copied ? .green : .accentColor)
@@ -180,7 +251,7 @@ struct URLCopyButton: View {
 /// Inline, editable preview of a single module's converted result. Replaces the
 /// old preview window; lives in the detail pane's “预览” tab.
 struct ModulePreviewPane: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let module: RelayModule
     let showsFindBar: Bool
     @State private var text = ""
@@ -258,7 +329,7 @@ struct ModulePreviewPane: View {
             .padding(12)
         }
         .task(id: "\(module.id.uuidString)-\(currentModule.contentHash ?? "pending")") { await load() }
-        .onChange(of: showsFindBar) { _, isActive in
+        .onChange(of: showsFindBar) { isActive in
             if !isActive { isEditing = false }
         }
         .alert("无法完成操作", isPresented: Binding(
@@ -271,7 +342,7 @@ struct ModulePreviewPane: View {
         }
         .sheet(isPresented: $showsComparison) {
             OverrideComparisonView(module: currentModule)
-                .environment(model)
+                .environmentObject(model)
         }
     }
 
@@ -326,7 +397,7 @@ struct ModulePreviewPane: View {
 }
 
 private struct OverrideComparisonView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let module: RelayModule
     @State private var upstream = ""
@@ -380,7 +451,7 @@ private struct OverrideComparisonView: View {
 
 /// Inline, read-only preview of the merged final module.
 struct CombinedPreviewPane: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let platform: RelayPlatform
     let showsFindBar: Bool
     @State private var text = ""
@@ -426,7 +497,7 @@ struct CombinedPreviewPane: View {
         }
         .overlay {
             if !isLoading, text.isEmpty {
-                ContentUnavailableView("没有可预览的内容", systemImage: "doc.text.magnifyingglass")
+                CompatibilityUnavailableView("没有可预览的内容", systemImage: "doc.text.magnifyingglass")
             }
         }
         .task(id: reloadToken) { await load() }
@@ -513,7 +584,7 @@ private struct CodePreviewSearchBar: View {
             .frame(height: 36)
             .frame(maxWidth: .infinity)
             .contentShape(Capsule())
-            .glassEffect(.regular.interactive(), in: Capsule())
+            .background(.regularMaterial, in: Capsule())
             .overlay {
                 Capsule()
                     .stroke(Color(nsColor: .separatorColor).opacity(0.18), lineWidth: 1)
@@ -534,7 +605,7 @@ private struct CodePreviewSearchBar: View {
             }
             .padding(.horizontal, 3)
             .frame(height: 36)
-            .glassEffect(.regular.interactive(), in: Capsule())
+            .background(.regularMaterial, in: Capsule())
             .overlay {
                 Capsule()
                     .stroke(Color(nsColor: .separatorColor).opacity(0.18), lineWidth: 1)

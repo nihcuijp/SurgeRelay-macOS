@@ -559,11 +559,11 @@ enum WebManagementAPI {
         guard !relativePath.contains(".."), let resourceRoot = Bundle.main.resourceURL else {
             return .error(status: 404, message: "页面不存在。")
         }
-        let bundledRoot = resourceRoot.appending(path: "WebResources", directoryHint: .isDirectory)
-        let requestedURL = bundledRoot.appending(path: relativePath)
-        let legacyFlattenedURL = resourceRoot.appending(path: URL(filePath: relativePath).lastPathComponent)
-        let bundledIndexURL = bundledRoot.appending(path: "index.html")
-        let legacyIndexURL = resourceRoot.appending(path: "index.html")
+        let bundledRoot = resourceRoot.appendingPathComponent("WebResources", isDirectory: true)
+        let requestedURL = bundledRoot.appendingPathComponent(relativePath)
+        let legacyFlattenedURL = resourceRoot.appendingPathComponent(URL(fileURLWithPath: relativePath).lastPathComponent)
+        let bundledIndexURL = bundledRoot.appendingPathComponent("index.html")
+        let legacyIndexURL = resourceRoot.appendingPathComponent("index.html")
         let fileURL: URL
         if FileManager.default.fileExists(atPath: requestedURL.path) {
             fileURL = requestedURL

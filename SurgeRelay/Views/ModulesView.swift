@@ -18,7 +18,7 @@ private struct ModuleNavigationButtons: View {
             navigationButton(systemImage: "chevron.right", isEnabled: canGoForward, action: goForward)
         }
         .frame(width: 72, height: 32)
-        .glassEffect(.regular, in: Capsule())
+        .background(.regularMaterial, in: Capsule())
     }
 
     private func navigationButton(
@@ -41,17 +41,17 @@ private struct ModuleNavigationButtons: View {
 
 
 struct ModulesView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var searchText = ""
     @State private var editorRoute: ModuleEditorRoute?
     @State private var iconEditorContext: IconEditorContext?
     @State private var deleteCandidate: RelayModule?
     @State private var detailTab: DetailTab = .info
     @State private var contentIndex: [UUID: String] = [:]
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
     @State private var backStack: [UUID?] = []
     @State private var forwardStack: [UUID?] = []
     @State private var isHistoryNavigation = false
+    @State private var previousSelectedModuleID: UUID?
 
     private enum DetailTab: Hashable { case info, preview }
 
@@ -229,18 +229,16 @@ struct ModulesView: View {
                         HStack(spacing: 8) {
                             Text(name)
                                 .lineLimit(1)
-                                .contentTransition(.identity)
                             Spacer(minLength: 4)
                             Text("\(synchronizationPercentage)%")
                                 .monospacedDigit()
-                                .contentTransition(.numericText(value: Double(synchronizationPercentage)))
-                                .animation(.smooth(duration: 0.25), value: synchronizationPercentage)
+                                .animation(.easeInOut(duration: 0.25), value: synchronizationPercentage)
                         }
                         .font(.caption)
                         ProgressView(value: synchronizationProgress)
                             .progressViewStyle(.linear)
                             .controlSize(.small)
-                            .animation(.smooth(duration: 0.25), value: synchronizationProgress)
+                            .animation(.easeInOut(duration: 0.25), value: synchronizationProgress)
                     }
                 } else {
                     HStack(spacing: 8) {
@@ -269,11 +267,11 @@ struct ModulesView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .padding(.horizontal, 10)
         .padding(.bottom, 10)
-        .animation(.snappy, value: model.isWorking)
-        .animation(.snappy, value: model.presentedError)
+        .animation(.easeInOut(duration: 0.2), value: model.isWorking)
+        .animation(.easeInOut(duration: 0.2), value: model.presentedError)
     }
 
     private var latestUpdateText: String {
@@ -303,8 +301,7 @@ struct ModulesView: View {
     }
 
     var body: some View {
-        @Bindable var model = model
-        NavigationSplitView(columnVisibility: $columnVisibility) {
+        NavigationView {
             List(selection: $model.selectedModuleID) {
                 Section("汇总模块") {
                     ForEach(model.enabledPlatforms) { platform in
@@ -337,27 +334,25 @@ struct ModulesView: View {
                     .padding(.top, 6)
                     .padding(.bottom, 8)
             }
-            .safeAreaBar(edge: .bottom, spacing: 0) { statusCard }
-            .navigationSplitViewColumnWidth(min: 280, ideal: 300, max: 380)
+            .overlay(alignment: .bottom) { statusCard }
+            .frame(minWidth: 280, idealWidth: 300, maxWidth: 380)
             .navigationTitle("模块")
             .toolbar {
-                if columnVisibility != .detailOnly {
-                    ToolbarItemGroup(placement: .primaryAction) {
-                        Button {
-                            editorRoute = ModuleEditorRoute(module: nil)
-                        } label: {
-                            Label("添加模块", systemImage: "plus")
-                        }
-                        Button {
-                            Task { await model.updateAll() }
-                        } label: {
-                            Label("更新全部", systemImage: "arrow.clockwise")
-                        }
-                        .disabled(model.modules.isEmpty || model.isWorking)
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Button {
+                        editorRoute = ModuleEditorRoute(module: nil)
+                    } label: {
+                        Label("添加模块", systemImage: "plus")
                     }
+                    Button {
+                        Task { await model.updateAll() }
+                    } label: {
+                        Label("更新全部", systemImage: "arrow.clockwise")
+                    }
+                    .disabled(model.modules.isEmpty || model.isWorking)
                 }
             }
-        } detail: {
+
             Group {
                 if let kind = selectionKind {
                     // Keep both panes mounted and just toggle opacity, so switching
@@ -384,11 +379,11 @@ struct ModulesView: View {
                         }
                     }
                 } else {
-                    ContentUnavailableView("选择一个模块", systemImage: "sidebar.right")
+                    CompatibilityUnavailableView("选择一个模块", systemImage: "sidebar.right")
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaPadding(.vertical, 1)
+            .padding(.vertical, 1)
             .toolbar {
                 if selectionKind != nil {
                     ToolbarItem(placement: .navigation) {
@@ -399,9 +394,7 @@ struct ModulesView: View {
                             goForward: goForward
                         )
                     }
-                    .sharedBackgroundVisibility(.hidden)
                 }
-                ToolbarSpacer(.flexible)
                 if selectionKind != nil {
                     ToolbarItem {
                         detailTabSwitcher
@@ -409,7 +402,13 @@ struct ModulesView: View {
                 }
             }
         }
-        .onChange(of: model.selectedModuleID) { oldValue, newValue in
+        .navigationViewStyle(.columns)
+        .onAppear {
+            previousSelectedModuleID = model.selectedModuleID
+        }
+        .onChange(of: model.selectedModuleID) { newValue in
+            let oldValue = previousSelectedModuleID
+            previousSelectedModuleID = newValue
             detailTab = .info
             guard oldValue != newValue else { return }
             if isHistoryNavigation {
@@ -422,11 +421,11 @@ struct ModulesView: View {
         .task(id: contentIndexToken) { await rebuildContentIndex() }
         .sheet(item: $editorRoute) { route in
             ModuleEditorView(module: route.module)
-                .environment(model)
+                .environmentObject(model)
         }
         .sheet(item: $iconEditorContext) { context in
             IconEditorView(context: context)
-                .environment(model)
+                .environmentObject(model)
         }
         .confirmationDialog(
             "删除“\(deleteCandidate?.name ?? "")”？",
@@ -496,7 +495,6 @@ struct ModulesView: View {
         .padding(.vertical, 14)
         .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
         .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
         .accessibilityElement(children: .combine)
     }
 
@@ -527,7 +525,7 @@ struct ModulesView: View {
         .frame(height: 36)
         .frame(maxWidth: .infinity)
         .contentShape(Capsule())
-        .glassEffect(.regular.interactive(), in: Capsule())
+        .background(.regularMaterial, in: Capsule())
         .overlay {
             Capsule()
                 .stroke(Color(nsColor: .separatorColor).opacity(0.18), lineWidth: 1)
@@ -536,7 +534,7 @@ struct ModulesView: View {
 }
 
 private struct CombinedModuleRow: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let platform: RelayPlatform
 
     var body: some View {
@@ -572,7 +570,7 @@ private struct CombinedModuleRow: View {
 }
 
 private struct CombinedModuleDetailView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let platform: RelayPlatform
 
     private var latestUpdateAt: Date? {
@@ -711,7 +709,6 @@ private struct CombinedModuleDetailView: View {
                 }
             }
         }
-        .formStyle(.grouped)
     }
 
     private func detailRow(_ label: String, value: String, icon: String) -> some View {
@@ -736,7 +733,7 @@ private struct ModuleEditorRoute: Identifiable {
 }
 
 private struct ModuleRow: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     let module: RelayModule
 
     var body: some View {
@@ -761,7 +758,7 @@ private struct ModuleRow: View {
 }
 
 private struct ModuleDetailView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var argumentInfo = ModuleArgumentInfo()
     @State private var savedArgumentValues: [String: String] = [:]
     @State private var pendingArgumentValues: [String: String] = [:]
@@ -987,7 +984,6 @@ private struct ModuleDetailView: View {
                 }
 
         }
-        .formStyle(.grouped)
         .task(id: "\(module.id.uuidString)-\(module.contentHash ?? "")") {
             argumentInfo = await model.moduleArgumentInfo(for: module)
             reloadPendingArguments()
@@ -1015,7 +1011,7 @@ private struct ModuleDetailView: View {
             ))
             .toggleStyle(.switch)
         } else {
-            LabeledContent(definition.key) {
+            CompatibilityLabeledContent(definition.key) {
                 TextField(
                     "",
                     text: Binding(
@@ -1110,7 +1106,7 @@ enum IconEditorContext: Identifiable, Hashable {
 }
 
 struct IconEditorView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let context: IconEditorContext
 

@@ -272,7 +272,7 @@ final class WebManagementServer: @unchecked Sendable {
                     // Poll faster while the encoded payload is changing frequently
                     // (sync in progress); idle streams can breathe at 1s.
                     let busy = payload.contains("\"isWorking\":true") || payload.contains("\"isWorking\": true")
-                    try await Task.sleep(for: .milliseconds(busy ? 400 : 1000))
+                    try await CompatibilitySleep.milliseconds(busy ? 400 : 1000)
                 }
             } catch {
                 // Closing a browser tab or changing networks naturally ends the stream.

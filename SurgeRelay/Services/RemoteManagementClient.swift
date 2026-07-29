@@ -311,9 +311,9 @@ struct RemoteManagementClient: Sendable {
                 throw RelayError.invalidOutput("与服务器的实时同步连接已断开。")
             }
             group.addTask {
-                let stall = Duration.seconds(Self.sseStallTimeout)
+                let stall = Self.sseStallTimeout
                 while !Task.isCancelled {
-                    try await Task.sleep(for: .seconds(5))
+                    try await CompatibilitySleep.seconds(5)
                     if await monitor.elapsed() > stall {
                         throw RelayError.invalidOutput("服务器连接已超时。")
                     }
@@ -418,14 +418,14 @@ struct RemoteManagementClient: Sendable {
 }
 
 private actor SSEStallMonitor {
-    private var lastActivity = ContinuousClock.now
+    private var lastActivity = Date.now
 
     func touch() {
-        lastActivity = ContinuousClock.now
+        lastActivity = Date.now
     }
 
-    func elapsed() -> Duration {
-        lastActivity.duration(to: ContinuousClock.now)
+    func elapsed() -> TimeInterval {
+        Date.now.timeIntervalSince(lastActivity)
     }
 }
 

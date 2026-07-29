@@ -48,7 +48,7 @@ private struct SettingsNavigationButtons: View {
             )
         }
         .frame(width: 72, height: 32)
-        .glassEffect(.regular, in: Capsule())
+        .background(.regularMaterial, in: Capsule())
     }
 
     private func navigationButton(
@@ -69,7 +69,7 @@ private struct SettingsNavigationButtons: View {
 }
 
 struct SettingsView: View {
-    @Environment(AppModel.self) private var model
+    @EnvironmentObject private var model: AppModel
     @State private var isCheckingUpdate = false
     @State private var isTesting = false
     @State private var connectionResult: ConnectionResult?
@@ -86,6 +86,7 @@ struct SettingsView: View {
     @State private var backStack: [SettingsPane] = []
     @State private var forwardStack: [SettingsPane] = []
     @State private var isHistoryNavigation = false
+    @State private var previousSelectedPane: SettingsPane = .general
 
     private enum ConnectionResult {
         case success(String)
@@ -138,17 +139,15 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationView {
             List(SettingsPane.allCases, selection: $selectedPane) { pane in
                 Label(pane.title, systemImage: pane.symbol)
                     .tag(pane)
             }
             .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 190, ideal: 205, max: 225)
-            .toolbar(removing: .sidebarToggle)
-        } detail: {
+            .frame(minWidth: 190, idealWidth: 205, maxWidth: 225)
+
             detailView(for: selectedPane)
-                .toolbar(removing: .title)
                 .toolbar {
                     ToolbarItem(placement: .navigation) {
                         HStack(spacing: 12) {
@@ -165,12 +164,10 @@ struct SettingsView: View {
                                 .fixedSize()
                         }
                     }
-                    .sharedBackgroundVisibility(.hidden)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .navigationSplitViewStyle(.balanced)
-        .toolbar(removing: .title)
+        .navigationViewStyle(.columns)
         .background(SettingsWindowConfigurator())
         .frame(minWidth: 760, minHeight: 560)
         .onAppear {
@@ -186,7 +183,9 @@ struct SettingsView: View {
             guard SurgeRelaySettingsNavigation.consumeAboutRequest() else { return }
             navigate(to: .about)
         }
-        .onChange(of: selectedPane) { oldValue, newValue in
+        .onChange(of: selectedPane) { newValue in
+            let oldValue = previousSelectedPane
+            previousSelectedPane = newValue
             guard oldValue != newValue else { return }
             if isHistoryNavigation {
                 isHistoryNavigation = false
@@ -280,7 +279,7 @@ struct SettingsView: View {
                                 .font(.system(size: 14, weight: .medium))
                                 .frame(width: 30, height: 30)
                                 .contentShape(Circle())
-                                .glassEffect(.regular.interactive(), in: Circle())
+                                .background(.regularMaterial, in: Circle())
                         }
                         .buttonStyle(.plain)
                         .help("在 Finder 中显示")
@@ -327,7 +326,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
     }
 
     private var webSettings: some View {
@@ -355,26 +353,33 @@ struct SettingsView: View {
                         get: { model.settings.webServerPort },
                         set: { model.settings.webServerPort = $0 }
                     ), format: .number.grouping(.never))
-                    .onChange(of: model.settings.webServerPort) { _, _ in
+                    .onChange(of: model.settings.webServerPort) { _ in
                         if model.settings.webServerEnabled {
                             model.applyWebServerSettings()
                         }
                     }
                     if let url = model.webManagementURL {
-                        LabeledContent("Bonjour 地址") {
+                        CompatibilityLabeledContent("Bonjour 地址") {
                             Text(url.absoluteString)
                                 .foregroundStyle(.secondary)
                                 .textSelection(.enabled)
                         }
                         HStack {
-                            Button("打开", systemImage: "safari") { NSWorkspace.shared.open(url) }
-                            Button("二维码", systemImage: "qrcode") { showsWebQRCode = true }
+                            Button {
+                                NSWorkspace.shared.open(url)
+                            } label: {
+                                Label("打开", systemImage: "safari")
+                            }
+                            Button {
+                                showsWebQRCode = true
+                            } label: {
+                                Label("二维码", systemImage: "qrcode")
+                            }
                         }
                     }
                 }
             }
         }
-        .formStyle(.grouped)
     }
 
     private var ponteSettings: some View {
@@ -406,7 +411,7 @@ struct SettingsView: View {
                         Text("服务器地址")
                         TextField("", text: $ponteServerAddressInput, prompt: Text("johnsmac.sgponte"))
                         .textFieldStyle(.roundedBorder)
-                        .onChange(of: ponteServerAddressInput) { _, _ in
+                        .onChange(of: ponteServerAddressInput) { _ in
                             connectionResult = nil
                         }
 
@@ -439,7 +444,7 @@ struct SettingsView: View {
                     if model.settings.webServerEnabled, model.webManagementURL != nil {
                         Label("服务器已就绪", systemImage: "checkmark.circle.fill")
                             .foregroundStyle(.green)
-                        LabeledContent("端口") { Text(String(model.settings.webServerPort)) }
+                        CompatibilityLabeledContent("端口") { Text(String(model.settings.webServerPort)) }
                         Text("其他 Mac 可通过此 Mac 的 Ponte 名称和该端口建立连接。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -453,7 +458,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
     }
 
     private var candidatePonteManagementURL: URL? {
@@ -466,11 +470,11 @@ struct SettingsView: View {
     private var scriptHubSettings: some View {
         Form {
             Section("上游引擎") {
-                LabeledContent("版本") {
+                CompatibilityLabeledContent("版本") {
                     Text(model.upstreamState.revision.map { String($0.prefix(7)) } ?? "—")
                         .monospaced()
                 }
-                LabeledContent("上次检查") {
+                CompatibilityLabeledContent("上次检查") {
                     Text(model.upstreamState.lastCheckedAt?.formatted(Date.FormatStyle(
                         date: .abbreviated,
                         time: .shortened,
@@ -501,12 +505,14 @@ struct SettingsView: View {
                     }
                 ))
                 HStack(spacing: 8) {
-                    Button("检查更新", systemImage: "arrow.clockwise") {
+                    Button {
                         Task {
                             isCheckingUpdate = true
                             await model.refreshScriptHub(showProgress: false)
                             isCheckingUpdate = false
                         }
+                    } label: {
+                        Label("检查更新", systemImage: "arrow.clockwise")
                     }
                     .disabled(isCheckingUpdate)
                     if isCheckingUpdate {
@@ -523,7 +529,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
     }
 
     private var synchronizationSettings: some View {
@@ -566,15 +571,15 @@ struct SettingsView: View {
                         )
 
                         TextField("仓库地址", text: $githubRepositoryInput)
-                            .onChange(of: githubRepositoryInput) { _, _ in connectionResult = nil }
+                            .onChange(of: githubRepositoryInput) { _ in connectionResult = nil }
                         SecureField("GitHub Token", text: Binding(
                             get: { model.githubToken },
                             set: { model.githubToken = $0 }
                         ))
-                        .onChange(of: model.githubToken) { _, _ in connectionResult = nil }
+                        .onChange(of: model.githubToken) { _ in connectionResult = nil }
 
                         TextField("公共地址", text: $githubCloudflareInput)
-                            .onChange(of: githubCloudflareInput) { _, _ in connectionResult = nil }
+                            .onChange(of: githubCloudflareInput) { _ in connectionResult = nil }
                         Text("用于生成可在 Surge 中长期使用的稳定订阅地址。")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -589,7 +594,6 @@ struct SettingsView: View {
                     }
                 }
             }
-            .formStyle(.grouped)
 
             if storageActionTitle != nil || connectionResult != nil {
                 VStack(alignment: .trailing, spacing: 8) {
@@ -610,7 +614,7 @@ struct SettingsView: View {
                                 ProgressView().controlSize(.small)
                             }
                             Button(storageActionTitle) { performStorageAction() }
-                                .buttonStyle(.glassProminent)
+                                .buttonStyle(.borderedProminent)
                                 .buttonBorderShape(.capsule)
                                 .controlSize(.large)
                                 .disabled(storageActionDisabled)
@@ -653,7 +657,7 @@ struct SettingsView: View {
         Form {
             Section {
                 if model.updateHistory.isEmpty {
-                    ContentUnavailableView(
+                    CompatibilityUnavailableView(
                         "暂无更新记录",
                         systemImage: "clock.arrow.circlepath",
                         description: Text("完成一次同步后，结果会显示在这里。")
@@ -670,13 +674,16 @@ struct SettingsView: View {
 
             Section {
                 HStack {
-                    Button("导出诊断…", systemImage: "square.and.arrow.up") { exportDiagnostics() }
+                    Button {
+                        exportDiagnostics()
+                    } label: {
+                        Label("导出诊断…", systemImage: "square.and.arrow.up")
+                    }
                     Button("清除历史", role: .destructive) { model.clearUpdateHistory() }
                         .disabled(model.updateHistory.isEmpty)
                 }
             }
         }
-        .formStyle(.grouped)
     }
 
     private var aboutSettings: some View {
@@ -725,7 +732,6 @@ struct SettingsView: View {
                 )
             }
         }
-        .formStyle(.grouped)
     }
 
     private enum AboutLinkImage {

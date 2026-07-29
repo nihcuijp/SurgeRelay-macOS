@@ -12,23 +12,23 @@ actor ModuleFileStore {
     }
 
     private var componentDirectory: URL {
-        PersistenceStore.cacheDirectoryURL.appending(path: "Components", directoryHint: .isDirectory)
+        PersistenceStore.cacheDirectoryURL.appendingPathComponent("Components", isDirectory: true)
     }
 
     private var overrideDirectory: URL {
-        PersistenceStore.configurationDirectoryURL.appending(path: "Overrides", directoryHint: .isDirectory)
+        PersistenceStore.configurationDirectoryURL.appendingPathComponent("Overrides", isDirectory: true)
     }
 
     private var assetDirectory: URL {
-        PersistenceStore.cacheDirectoryURL.appending(path: "Assets", directoryHint: .isDirectory)
+        PersistenceStore.cacheDirectoryURL.appendingPathComponent("Assets", isDirectory: true)
     }
 
     private func combinedCacheURL(for platform: RelayPlatform) -> URL {
-        PersistenceStore.cacheDirectoryURL.appending(path: "Combined-\(platform.rawValue).cache")
+        PersistenceStore.cacheDirectoryURL.appendingPathComponent("Combined-\(platform.rawValue).cache")
     }
 
     private func combinedOverrideURL(for platform: RelayPlatform) -> URL {
-        PersistenceStore.cacheDirectoryURL.appending(path: "CombinedOverride-\(platform.rawValue).cache")
+        PersistenceStore.cacheDirectoryURL.appendingPathComponent("CombinedOverride-\(platform.rawValue).cache")
     }
 
     func prepareStorage() throws {
@@ -56,7 +56,7 @@ actor ModuleFileStore {
 
     func hasComponent(id: UUID) -> Bool {
         let legacyURL = FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "Library/Application Support/Surge Relay/Components/\(id.uuidString).sgmodule")
+            .appendingPathComponent("Library/Application Support/Surge Relay/Components/\(id.uuidString).sgmodule")
         return FileManager.default.fileExists(atPath: componentOverrideURL(for: id).path)
             || FileManager.default.fileExists(atPath: componentURL(for: id).path)
             || FileManager.default.fileExists(atPath: legacyURL.path)
@@ -69,7 +69,7 @@ actor ModuleFileStore {
     func readComponent(id: UUID) throws -> String {
         let overrideURL = componentOverrideURL(for: id)
         let legacyOverrideURL = PersistenceStore.cacheDirectoryURL
-            .appending(path: "Overrides/\(id.uuidString).cache")
+            .appendingPathComponent("Overrides/\(id.uuidString).cache")
         if !FileManager.default.fileExists(atPath: overrideURL.path),
            FileManager.default.fileExists(atPath: legacyOverrideURL.path) {
             try FileManager.default.createDirectory(at: overrideDirectory, withIntermediateDirectories: true)
@@ -85,7 +85,7 @@ actor ModuleFileStore {
         let url = componentURL(for: id)
         if !FileManager.default.fileExists(atPath: url.path) {
             let legacyURL = FileManager.default.homeDirectoryForCurrentUser
-                .appending(path: "Library/Application Support/Surge Relay/Components/\(id.uuidString).sgmodule")
+                .appendingPathComponent("Library/Application Support/Surge Relay/Components/\(id.uuidString).sgmodule")
             if FileManager.default.fileExists(atPath: legacyURL.path) {
                 try FileManager.default.createDirectory(at: componentDirectory, withIntermediateDirectories: true)
                 try FileManager.default.copyItem(at: legacyURL, to: url)
@@ -144,9 +144,9 @@ actor ModuleFileStore {
         guard allowedNames.contains(fileName) else {
             throw RelayError.invalidOutput("汇总模块必须是预设的平台文件名之一。")
         }
-        let directory = URL(filePath: directoryPath, directoryHint: .isDirectory)
+        let directory = URL(fileURLWithPath: directoryPath, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let destination = directory.appending(path: fileName)
+        let destination = directory.appendingPathComponent(fileName)
         let data = Data(content.utf8)
         Self.requestUbiquitousDownloadIfNeeded(at: destination)
         let outcome = CoordinationOutcome<Bool>()
@@ -190,8 +190,8 @@ actor ModuleFileStore {
         let base = FilenameSanitizer.baseName(from: AppSettings.fixedCombinedModuleFileName)
         let allowedNames = RelayPlatform.allCases.map { "\(base)-\($0.rawValue).sgmodule" } + [AppSettings.fixedCombinedModuleFileName]
         guard allowedNames.contains(fileName) else { return }
-        let url = URL(filePath: directoryPath, directoryHint: .isDirectory)
-            .appending(path: fileName)
+        let url = URL(fileURLWithPath: directoryPath, isDirectory: true)
+            .appendingPathComponent(fileName)
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         Self.requestUbiquitousDownloadIfNeeded(at: url)
 
@@ -227,9 +227,9 @@ actor ModuleFileStore {
         guard fileName != AppSettings.fixedCombinedModuleFileName else {
             throw RelayError.invalidOutput("独立模块不能使用汇总模块文件名。")
         }
-        let directory = URL(filePath: directoryPath, directoryHint: .isDirectory)
+        let directory = URL(fileURLWithPath: directoryPath, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let destination = directory.appending(path: FilenameSanitizer.sgmoduleName(from: fileName))
+        let destination = directory.appendingPathComponent(FilenameSanitizer.sgmoduleName(from: fileName))
         let data = Self.managedIndividualData(content, moduleID: moduleID)
         Self.requestUbiquitousDownloadIfNeeded(at: destination)
         let outcome = CoordinationOutcome<Bool>()
@@ -273,8 +273,8 @@ actor ModuleFileStore {
         fileName: String,
         moduleID: UUID
     ) throws {
-        let url = URL(filePath: directoryPath, directoryHint: .isDirectory)
-            .appending(path: FilenameSanitizer.sgmoduleName(from: fileName))
+        let url = URL(fileURLWithPath: directoryPath, isDirectory: true)
+            .appendingPathComponent(FilenameSanitizer.sgmoduleName(from: fileName))
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         Self.requestUbiquitousDownloadIfNeeded(at: url)
 
@@ -318,8 +318,8 @@ actor ModuleFileStore {
         fileName: String,
         moduleID: UUID
     ) -> ManagedFilePresence {
-        let url = URL(filePath: directoryPath, directoryHint: .isDirectory)
-            .appending(path: FilenameSanitizer.sgmoduleName(from: fileName))
+        let url = URL(fileURLWithPath: directoryPath, isDirectory: true)
+            .appendingPathComponent(FilenameSanitizer.sgmoduleName(from: fileName))
         guard FileManager.default.fileExists(atPath: url.path) else { return .missing }
         Self.requestUbiquitousDownloadIfNeeded(at: url)
         guard Self.isUbiquitousItemReady(at: url),
@@ -361,7 +361,7 @@ actor ModuleFileStore {
 
     func replaceAssets(_ assets: [GeneratedAsset], id: UUID) throws {
         let relativeRoot = "assets/\(id.uuidString.lowercased())"
-        let root = assetDirectory.appending(path: id.uuidString.lowercased(), directoryHint: .isDirectory)
+        let root = assetDirectory.appendingPathComponent(id.uuidString.lowercased(), isDirectory: true)
         if FileManager.default.fileExists(atPath: root.path) {
             try FileManager.default.removeItem(at: root)
         }
@@ -372,14 +372,14 @@ actor ModuleFileStore {
                 throw RelayError.invalidOutput("生成脚本的保存路径无效。")
             }
             let fileName = String(asset.relativePath.dropFirst((relativeRoot + "/").count))
-            let destination = root.appending(path: fileName)
+            let destination = root.appendingPathComponent(fileName)
             try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
             try asset.data.write(to: destination, options: .atomic)
         }
     }
 
     func removeAssets(id: UUID) throws {
-        let root = assetDirectory.appending(path: id.uuidString.lowercased(), directoryHint: .isDirectory)
+        let root = assetDirectory.appendingPathComponent(id.uuidString.lowercased(), isDirectory: true)
         if FileManager.default.fileExists(atPath: root.path) {
             try FileManager.default.removeItem(at: root)
         }
@@ -404,11 +404,11 @@ actor ModuleFileStore {
     }
 
     private func componentURL(for id: UUID) -> URL {
-        componentDirectory.appending(path: "\(id.uuidString).cache")
+        componentDirectory.appendingPathComponent("\(id.uuidString).cache")
     }
 
     private func componentOverrideURL(for id: UUID) -> URL {
-        overrideDirectory.appending(path: "\(id.uuidString).module")
+        overrideDirectory.appendingPathComponent("\(id.uuidString).module")
     }
 
     private func decodeText(at url: URL) throws -> String {

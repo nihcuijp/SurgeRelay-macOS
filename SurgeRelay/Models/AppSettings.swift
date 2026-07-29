@@ -229,19 +229,19 @@ struct AppSettings: Codable, Equatable, Sendable {
     static var defaultSurgeDirectory: String {
         #if os(macOS)
         FileManager.default.homeDirectoryForCurrentUser
-            .appending(path: "Library/Mobile Documents/iCloud~com~nssurge~inc/Documents", directoryHint: .isDirectory)
+            .appendingPathComponent("Library/Mobile Documents/iCloud~com~nssurge~inc/Documents", isDirectory: true)
             .path
         #else
         // iOS client never writes into Surge's container; keep a stable placeholder path.
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-            .appending(path: "Surge", directoryHint: .isDirectory)
+            .appendingPathComponent("Surge", isDirectory: true)
             .path
         #endif
     }
 
     static var defaultConfigurationDirectory: String {
-        URL(filePath: defaultSurgeDirectory, directoryHint: .isDirectory)
-            .appending(path: "Surge Relay", directoryHint: .isDirectory)
+        URL(fileURLWithPath: defaultSurgeDirectory, isDirectory: true)
+            .appendingPathComponent("Surge Relay", isDirectory: true)
             .path
     }
 
@@ -255,7 +255,7 @@ struct AppSettings: Codable, Equatable, Sendable {
 
     static func configurationDirectory(forSurgeDirectory surgeDirectory: URL) -> URL {
         surgeDirectory.standardizedFileURL
-            .appending(path: "Surge Relay", directoryHint: .isDirectory)
+            .appendingPathComponent("Surge Relay", isDirectory: true)
     }
 
     func publishedURL(for fileName: String) -> URL? {
@@ -274,8 +274,8 @@ struct AppSettings: Codable, Equatable, Sendable {
             let base = FilenameSanitizer.baseName(from: combinedModuleFileName)
             platFileName = "\(base)-\(platform.rawValue).sgmodule"
         }
-        return URL(filePath: directory, directoryHint: .isDirectory)
-            .appending(path: platFileName)
+        return URL(fileURLWithPath: directory, isDirectory: true)
+            .appendingPathComponent(platFileName)
     }
 }
 
