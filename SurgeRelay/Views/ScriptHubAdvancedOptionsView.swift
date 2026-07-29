@@ -216,7 +216,7 @@ struct ScriptHubAdvancedOptionsView: View {
             Group {
                 if multiline {
                     TextField("", text: text, prompt: Text(prompt))
-                        .lineLimit(2...6)
+                        .lineLimit(6)
                 } else {
                     TextField("", text: text, prompt: Text(prompt))
                         .lineLimit(1)

@@ -149,20 +149,18 @@ struct SettingsView: View {
 
             detailView(for: selectedPane)
                 .toolbar {
-                    ToolbarItem(placement: .navigation) {
-                        HStack(spacing: 12) {
-                            SettingsNavigationButtons(
-                                canGoBack: !backStack.isEmpty,
-                                canGoForward: !forwardStack.isEmpty,
-                                goBack: goBack,
-                                goForward: goForward
-                            )
+                    HStack(spacing: 12) {
+                        SettingsNavigationButtons(
+                            canGoBack: !backStack.isEmpty,
+                            canGoForward: !forwardStack.isEmpty,
+                            goBack: goBack,
+                            goForward: goForward
+                        )
 
-                            Text(selectedPane.title)
-                                .font(.system(size: 15, weight: .semibold))
-                                .lineLimit(1)
-                                .fixedSize()
-                        }
+                        Text(selectedPane.title)
+                            .font(.system(size: 15, weight: .semibold))
+                            .lineLimit(1)
+                            .fixedSize()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -472,7 +470,7 @@ struct SettingsView: View {
             Section("上游引擎") {
                 CompatibilityLabeledContent("版本") {
                     Text(model.upstreamState.revision.map { String($0.prefix(7)) } ?? "—")
-                        .monospaced()
+                        .font(.system(.body, design: .monospaced))
                 }
                 CompatibilityLabeledContent("上次检查") {
                     Text(model.upstreamState.lastCheckedAt?.formatted(Date.FormatStyle(
@@ -615,7 +613,7 @@ struct SettingsView: View {
                             }
                             Button(storageActionTitle) { performStorageAction() }
                                 .buttonStyle(.borderedProminent)
-                                .buttonBorderShape(.capsule)
+                                .clipShape(Capsule())
                                 .controlSize(.large)
                                 .disabled(storageActionDisabled)
                         }

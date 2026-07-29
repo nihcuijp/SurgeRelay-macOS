@@ -338,7 +338,7 @@ struct ModulesView: View {
             .frame(minWidth: 280, idealWidth: 300, maxWidth: 380)
             .navigationTitle("模块")
             .toolbar {
-                ToolbarItemGroup(placement: .primaryAction) {
+                HStack {
                     Button {
                         editorRoute = ModuleEditorRoute(module: nil)
                     } label: {
@@ -1205,7 +1205,6 @@ struct IconEditorView: View {
         } message: {
             Text(errorMessage ?? "")
         }
-        .dialogSeverity(.critical)
     }
 
     private var manualIconSection: some View {
