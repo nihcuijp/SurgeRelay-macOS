@@ -126,14 +126,19 @@ final class SurgeRelayAppDelegate: NSObject, NSApplicationDelegate {
 private final class SurgeRelayStatusItemController: NSObject, NSMenuDelegate {
     private let model: AppModel
     private let updater: SPUUpdater
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private var statusItem: NSStatusItem?
     private var cancellable: AnyCancellable?
 
     init(model: AppModel, updater: SPUUpdater) {
         self.model = model
         self.updater = updater
         super.init()
+    }
 
+    func start() {
+        guard statusItem == nil else { return }
+        let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        self.statusItem = statusItem
         if let button = statusItem.button {
             button.image = SurgeRelayApp.menuBarIcon
             button.imagePosition = .imageOnly
@@ -287,6 +292,9 @@ struct SurgeRelayApp: App {
                 RootView()
                     .environmentObject(model)
                     .environment(\.locale, Locale(identifier: "zh_CN"))
+            }
+            .onAppear {
+                statusItemController.start()
             }
             .frame(minWidth: 920, minHeight: 640)
         }
