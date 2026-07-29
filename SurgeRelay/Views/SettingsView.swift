@@ -140,9 +140,22 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationView {
-            List(SettingsPane.allCases, selection: $selectedPane) { pane in
-                Label(pane.title, systemImage: pane.symbol)
-                    .tag(pane)
+            List {
+                ForEach(SettingsPane.allCases) { pane in
+                    Button {
+                        selectedPane = pane
+                    } label: {
+                        Label(pane.title, systemImage: pane.symbol)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(
+                        selectedPane == pane
+                            ? Color.accentColor.opacity(0.16)
+                            : Color.clear
+                    )
+                }
             }
             .listStyle(.sidebar)
             .frame(minWidth: 190, idealWidth: 205, maxWidth: 225)
