@@ -200,7 +200,7 @@ private final class SurgeRelayStatusItemController: NSObject, NSMenuDelegate {
     }
 
     private func updateIcon() {
-        statusItem.button?.alphaValue = model.deviceMode == .client
+        statusItem?.button?.alphaValue = model.deviceMode == .client
             && model.remoteConnectionState.shouldDimMenuBarIcon ? 0.35 : 1
     }
 
