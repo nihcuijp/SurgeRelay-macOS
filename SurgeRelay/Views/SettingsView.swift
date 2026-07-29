@@ -147,23 +147,31 @@ struct SettingsView: View {
             .listStyle(.sidebar)
             .frame(minWidth: 190, idealWidth: 205, maxWidth: 225)
 
-            detailView(for: selectedPane)
-                .toolbar {
-                    HStack(spacing: 12) {
-                        SettingsNavigationButtons(
-                            canGoBack: !backStack.isEmpty,
-                            canGoForward: !forwardStack.isEmpty,
-                            goBack: goBack,
-                            goForward: goForward
-                        )
+            VStack(spacing: 0) {
+                HStack(spacing: 12) {
+                    SettingsNavigationButtons(
+                        canGoBack: !backStack.isEmpty,
+                        canGoForward: !forwardStack.isEmpty,
+                        goBack: goBack,
+                        goForward: goForward
+                    )
 
-                        Text(selectedPane.title)
-                            .font(.system(size: 15, weight: .semibold))
-                            .lineLimit(1)
-                            .fixedSize()
-                    }
+                    Text(selectedPane.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(1)
+                        .fixedSize()
+
+                    Spacer()
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(.regularMaterial)
+
+                Divider()
+
+                detailView(for: selectedPane)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
         .navigationViewStyle(.columns)
         .background(SettingsWindowConfigurator())

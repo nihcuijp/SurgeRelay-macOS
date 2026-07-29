@@ -354,6 +354,7 @@ struct ModulesView: View {
             .navigationSplitViewColumnWidth(min: 280, ideal: 300, max: 380)
             .navigationTitle("模块")
         } detail: {
+        } detail: {
             Group {
                 if let kind = selectionKind {
                     // Keep both panes mounted and just toggle opacity, so switching
@@ -386,25 +387,24 @@ struct ModulesView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .safeAreaPadding(.vertical, 1)
-            .toolbar {
+            .padding(.vertical, 1)
+            .safeAreaInset(edge: .top, spacing: 0) {
                 if selectionKind != nil {
-                    ToolbarItem(placement: .navigation) {
+                    HStack(spacing: 12) {
                         ModuleNavigationButtons(
                             canGoBack: !backStack.isEmpty,
                             canGoForward: !forwardStack.isEmpty,
                             goBack: goBack,
                             goForward: goForward
                         )
+                        Spacer()
+                        if model.selectedModuleID != AirportSubscriptionSummary.selectionID {
+                            detailTabSwitcher
+                        }
                     }
-                    .sharedBackgroundVisibility(.hidden)
-                }
-                ToolbarSpacer(.flexible)
-                if selectionKind != nil,
-                   model.selectedModuleID != AirportSubscriptionSummary.selectionID {
-                    ToolbarItem {
-                        detailTabSwitcher
-                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.regularMaterial)
                 }
             }
         }
@@ -531,6 +531,26 @@ struct ModulesView: View {
                 }
                 .buttonStyle(.plain)
             }
+
+            Divider()
+                .frame(height: 20)
+
+            Button {
+                editorRoute = ModuleEditorRoute(module: nil)
+            } label: {
+                Image(systemName: "plus")
+            }
+            .buttonStyle(.plain)
+            .help("添加模块")
+
+            Button {
+                Task { await model.updateAll() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+            }
+            .buttonStyle(.plain)
+            .help("更新全部")
+            .disabled(model.modules.isEmpty || model.isWorking)
         }
         .padding(.horizontal, 12)
         .frame(height: 36)
