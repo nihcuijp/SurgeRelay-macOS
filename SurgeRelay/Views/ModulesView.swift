@@ -337,21 +337,6 @@ struct ModulesView: View {
             .overlay(alignment: .bottom) { statusCard }
             .frame(minWidth: 280, idealWidth: 300, maxWidth: 380)
             .navigationTitle("模块")
-            .toolbar {
-                HStack {
-                    Button {
-                        editorRoute = ModuleEditorRoute(module: nil)
-                    } label: {
-                        Label("添加模块", systemImage: "plus")
-                    }
-                    Button {
-                        Task { await model.updateAll() }
-                    } label: {
-                        Label("更新全部", systemImage: "arrow.clockwise")
-                    }
-                    .disabled(model.modules.isEmpty || model.isWorking)
-                }
-            }
 
             Group {
                 if let kind = selectionKind {
@@ -384,21 +369,21 @@ struct ModulesView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.vertical, 1)
-            .toolbar {
+            .safeAreaInset(edge: .top, spacing: 0) {
                 if selectionKind != nil {
-                    ToolbarItem(placement: .navigation) {
+                    HStack(spacing: 12) {
                         ModuleNavigationButtons(
                             canGoBack: !backStack.isEmpty,
                             canGoForward: !forwardStack.isEmpty,
                             goBack: goBack,
                             goForward: goForward
                         )
-                    }
-                }
-                if selectionKind != nil {
-                    ToolbarItem {
+                        Spacer()
                         detailTabSwitcher
                     }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.regularMaterial)
                 }
             }
         }
@@ -520,6 +505,26 @@ struct ModulesView: View {
                 }
                 .buttonStyle(.plain)
             }
+
+            Divider()
+                .frame(height: 20)
+
+            Button {
+                editorRoute = ModuleEditorRoute(module: nil)
+            } label: {
+                Image(systemName: "plus")
+            }
+            .buttonStyle(.plain)
+            .help("添加模块")
+
+            Button {
+                Task { await model.updateAll() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+            }
+            .buttonStyle(.plain)
+            .help("更新全部")
+            .disabled(model.modules.isEmpty || model.isWorking)
         }
         .padding(.horizontal, 12)
         .frame(height: 36)
