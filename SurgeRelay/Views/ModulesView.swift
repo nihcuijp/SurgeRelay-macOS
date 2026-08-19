@@ -351,7 +351,6 @@ struct ModulesView: View {
             .safeAreaInset(edge: .bottom, spacing: 0) { statusCard }
             .navigationTitle("模块")
             Group {
-            Group {
                 if let kind = selectionKind {
                     // Keep both panes mounted and just toggle opacity, so switching
                     // tabs never destroys/recreates (and re-loads) the code preview

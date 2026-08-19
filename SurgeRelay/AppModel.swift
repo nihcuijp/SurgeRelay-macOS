@@ -622,7 +622,7 @@ final class AppModel: ObservableObject {
     func restartScheduler() {
         schedulerTask?.cancel()
         guard !isClientMode, settings.refreshIntervalMinutes > 0 else { return }
-        let seconds = settings.refreshIntervalMinutes * 60
+        let seconds = Double(settings.refreshIntervalMinutes * 60)
         schedulerTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await CompatibilitySleep.seconds(seconds)
