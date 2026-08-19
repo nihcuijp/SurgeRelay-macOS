@@ -1,4 +1,5 @@
 import AppKit
+import AppKit
 import SwiftUI
 
 private struct ModuleNavigationButtons: View {
@@ -18,7 +19,7 @@ private struct ModuleNavigationButtons: View {
             navigationButton(systemImage: "chevron.right", isEnabled: canGoForward, action: goForward)
         }
         .frame(width: 72, height: 32)
-        .glassEffect(.regular, in: Capsule())
+        .background(.regularMaterial, in: Capsule())
     }
 
     private func navigationButton(
@@ -41,14 +42,14 @@ private struct ModuleNavigationButtons: View {
 
 
 struct ModulesView: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
     @State private var searchText = ""
     @State private var editorRoute: ModuleEditorRoute?
     @State private var iconEditorContext: IconEditorContext?
     @State private var deleteCandidate: RelayModule?
     @State private var detailTab: DetailTab = .info
     @State private var contentIndex: [UUID: String] = [:]
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    @State private var previousSelectionID: UUID?
     @State private var backStack: [UUID?] = []
     @State private var forwardStack: [UUID?] = []
     @State private var isHistoryNavigation = false
@@ -237,18 +238,16 @@ struct ModulesView: View {
                         HStack(spacing: 8) {
                             Text(name)
                                 .lineLimit(1)
-                                .contentTransition(.identity)
                             Spacer(minLength: 4)
                             Text("\(synchronizationPercentage)%")
                                 .monospacedDigit()
-                                .contentTransition(.numericText(value: Double(synchronizationPercentage)))
-                                .animation(.smooth(duration: 0.25), value: synchronizationPercentage)
+                                .animation(.easeInOut(duration: 0.25), value: synchronizationPercentage)
                         }
                         .font(.caption)
                         ProgressView(value: synchronizationProgress)
                             .progressViewStyle(.linear)
                             .controlSize(.small)
-                            .animation(.smooth(duration: 0.25), value: synchronizationProgress)
+                            .animation(.easeInOut(duration: 0.25), value: synchronizationProgress)
                     }
                 } else {
                     HStack(spacing: 8) {
@@ -277,11 +276,11 @@ struct ModulesView: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .padding(.horizontal, 10)
         .padding(.bottom, 10)
-        .animation(.snappy, value: model.isWorking)
-        .animation(.snappy, value: model.presentedError)
+        .animation(.easeInOut(duration: 0.2), value: model.isWorking)
+        .animation(.easeInOut(duration: 0.2), value: model.presentedError)
     }
 
     private var latestUpdateText: String {
@@ -311,8 +310,7 @@ struct ModulesView: View {
     }
 
     var body: some View {
-        @Bindable var model = model
-        NavigationSplitView(columnVisibility: $columnVisibility) {
+        NavigationView {
             List(selection: $model.selectedModuleID) {
                 Section("机场订阅") {
                     AirportSubscriptionSummaryRow()
@@ -350,11 +348,9 @@ struct ModulesView: View {
                     .padding(.top, 6)
                     .padding(.bottom, 8)
             }
-            .safeAreaBar(edge: .bottom, spacing: 0) { statusCard }
-            .navigationSplitViewColumnWidth(min: 280, ideal: 300, max: 380)
+            .safeAreaInset(edge: .bottom, spacing: 0) { statusCard }
             .navigationTitle("模块")
-        } detail: {
-        } detail: {
+            Group {
             Group {
                 if let kind = selectionKind {
                     // Keep both panes mounted and just toggle opacity, so switching
@@ -383,7 +379,13 @@ struct ModulesView: View {
                         }
                     }
                 } else {
-                    ContentUnavailableView("选择一个模块", systemImage: "sidebar.right")
+                    VStack(spacing: 8) {
+                        Image(systemName: "sidebar.right")
+                            .font(.title)
+                            .foregroundStyle(.secondary)
+                        Text("选择一个模块")
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -408,7 +410,9 @@ struct ModulesView: View {
                 }
             }
         }
-        .onChange(of: model.selectedModuleID) { oldValue, newValue in
+        .onChange(of: model.selectedModuleID) { newValue in
+            let oldValue = previousSelectionID
+            previousSelectionID = newValue
             detailTab = .info
             guard oldValue != newValue else { return }
             if newValue == AirportSubscriptionSummary.selectionID,
@@ -556,7 +560,7 @@ struct ModulesView: View {
         .frame(height: 36)
         .frame(maxWidth: .infinity)
         .contentShape(Capsule())
-        .glassEffect(.regular.interactive(), in: Capsule())
+        .background(.regularMaterial, in: Capsule())
         .overlay {
             Capsule()
                 .stroke(Color(nsColor: .separatorColor).opacity(0.18), lineWidth: 1)
@@ -565,7 +569,7 @@ struct ModulesView: View {
 }
 
 private struct AirportSubscriptionSummaryRow: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
 
     var body: some View {
         HStack(spacing: 9) {
@@ -587,7 +591,7 @@ private struct AirportSubscriptionSummaryRow: View {
 }
 
 private struct CombinedModuleRow: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
     let platform: RelayPlatform
 
     var body: some View {
@@ -623,7 +627,7 @@ private struct CombinedModuleRow: View {
 }
 
 private struct CombinedModuleDetailView: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
     let platform: RelayPlatform
 
     private var latestUpdateAt: Date? {
@@ -787,7 +791,7 @@ private struct ModuleEditorRoute: Identifiable {
 }
 
 private struct ModuleRow: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
     let module: RelayModule
 
     var body: some View {
@@ -812,7 +816,7 @@ private struct ModuleRow: View {
 }
 
 private struct ModuleDetailView: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
     @State private var argumentInfo = ModuleArgumentInfo()
     @State private var savedArgumentValues: [String: String] = [:]
     @State private var pendingArgumentValues: [String: String] = [:]
@@ -1161,7 +1165,7 @@ enum IconEditorContext: Identifiable, Hashable {
 }
 
 struct IconEditorView: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let context: IconEditorContext
 

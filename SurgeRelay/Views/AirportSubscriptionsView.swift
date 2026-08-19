@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct AirportSubscriptionsView: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
     @State private var editorRoute: AirportEditorRoute?
     @State private var previewRoute: AirportPreviewRoute?
     @State private var targetEditorRoute: ConfigurationTargetEditorRoute?
@@ -22,15 +22,12 @@ struct AirportSubscriptionsView: View {
         Form {
             Section("机场") {
                 if model.airportSubscriptions.isEmpty {
-                    ContentUnavailableView {
-                        Label {
-                            Text("尚未添加机场")
-                        } icon: {
-                            Image("AirportSubscriptionIcon")
-                                .resizable()
-                                .frame(width: 44, height: 44)
-                        }
-                    } actions: {
+                    VStack(spacing: 10) {
+                        Image("AirportSubscriptionIcon")
+                            .resizable()
+                            .frame(width: 44, height: 44)
+                        Text("尚未添加机场")
+                            .foregroundStyle(.secondary)
                         Button("添加机场") { editorRoute = AirportEditorRoute(subscription: nil) }
                     }
                     .frame(maxWidth: .infinity)
@@ -294,7 +291,7 @@ private struct ConfigurationTargetEditorRoute: Identifiable {
 }
 
 private struct ConfigurationTargetEditor: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let target: SurgeConfigurationTarget?
     @State private var path: String
@@ -307,7 +304,7 @@ private struct ConfigurationTargetEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Form {
                 TextField("配置文件", text: $path)
                 if !model.isClientMode {
@@ -360,7 +357,7 @@ private struct ConfigurationTargetEditor: View {
 }
 
 private struct AirportSubscriptionPreview: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let subscriptionID: UUID
     @State private var content = ""
@@ -372,16 +369,19 @@ private struct AirportSubscriptionPreview: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Group {
                 if content.isEmpty, isRefreshing {
                     ProgressView("正在拉取订阅…")
                 } else if content.isEmpty, let errorMessage {
-                    ContentUnavailableView(
-                        "无法载入预览",
-                        systemImage: "exclamationmark.triangle",
-                        description: Text(errorMessage)
-                    )
+                    VStack(spacing: 8) {
+                        Image(systemName: "exclamationmark.triangle")
+                            .font(.title)
+                        Text("无法载入预览")
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 } else {
                     WrappingPlainTextView(text: content)
                 }
@@ -489,7 +489,7 @@ private struct WrappingPlainTextView: NSViewRepresentable {
 }
 
 private struct AirportSubscriptionEditor: View {
-    @EnvironmentObject private var model
+    @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     let subscription: AirportSubscription?
     @State private var draft: AirportSubscriptionDraft
@@ -502,7 +502,7 @@ private struct AirportSubscriptionEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationView {
             Form {
                 Section("机场") {
                     TextField("名称", text: $draft.name, prompt: Text("例如 FlowerCloud"))

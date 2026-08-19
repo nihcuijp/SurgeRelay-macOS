@@ -1163,17 +1163,17 @@ final class AppModel: ObservableObject {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 请求受限，已暂停上传，将自动重试。"
             presentedError = nil
-            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay, requiresAutomaticPublishing: false)
         } catch RelayError.githubRepositoryBusy(let retryAt) {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 分支有并发更新，已重新排队。"
             presentedError = nil
-            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay, requiresAutomaticPublishing: false)
         } catch RelayError.cloudflarePropagationPending(let retryAt) {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 已发布，Cloudflare 正在刷新，将自动复查。"
             presentedError = nil
-            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay, requiresAutomaticPublishing: false)
         } catch {
             guard !Task.isCancelled else { return }
             setSynchronizationFailure(error.localizedDescription)
@@ -1450,17 +1450,17 @@ final class AppModel: ObservableObject {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 请求受限，已暂停上传，将自动重试。"
             presentedError = nil
-            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay, requiresAutomaticPublishing: false)
         } catch RelayError.githubRepositoryBusy(let retryAt) {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 分支有并发更新，已重新排队。"
             presentedError = nil
-            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay, requiresAutomaticPublishing: false)
         } catch RelayError.cloudflarePropagationPending(let retryAt) {
             let retryDelay = max(retryAt.timeIntervalSinceNow, 1)
             statusMessage = "GitHub 已发布，Cloudflare 正在刷新，将自动复查。"
             presentedError = nil
-            scheduleAutomaticPublish(after: retryDelay), requiresAutomaticPublishing: false)
+            scheduleAutomaticPublish(after: retryDelay, requiresAutomaticPublishing: false)
         } catch {
             setSynchronizationFailure(error.localizedDescription)
             presentedError = error.localizedDescription
