@@ -3,7 +3,7 @@ options:
   bundleIdPrefix: com.allenmiao
   developmentLanguage: zh-Hans
   deploymentTarget:
-    macOS: "26.0"
+    macOS: "12.0"
   groupSortPosition: top
   generateEmptyDirectories: true
 settings:
@@ -22,7 +22,7 @@ targets:
   Surge Relay:
     type: application
     platform: macOS
-    deploymentTarget: "26.0"
+    deploymentTarget: "12.0"
     info:
       path: SurgeRelay/Info.plist
       properties:
@@ -59,7 +59,7 @@ targets:
   Surge RelayTests:
     type: bundle.unit-test
     platform: macOS
-    deploymentTarget: "26.0"
+    deploymentTarget: "12.0"
     sources:
       - path: SurgeRelayTests
     dependencies:
