@@ -58,7 +58,6 @@ struct AirportSubscriptionsView: View {
                     .frame(minHeight: 420, idealHeight: 520)
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("机场订阅汇总")
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -315,7 +314,6 @@ private struct ConfigurationTargetEditor: View {
                         .foregroundStyle(.red)
                 }
             }
-            .formStyle(.grouped)
             .navigationTitle(target == nil ? "添加 Surge 配置" : "编辑 Surge 配置")
             .frame(minWidth: 520, minHeight: 190)
             .toolbar {
@@ -336,7 +334,7 @@ private struct ConfigurationTargetEditor: View {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.allowedContentTypes = [UTType(filenameExtension: "conf") ?? .plainText]
-        panel.directoryURL = URL(filePath: path).deletingLastPathComponent()
+        panel.directoryURL = URL(fileURLWithPath: path).deletingLastPathComponent()
         guard panel.runModal() == .OK, let url = panel.url else { return }
         path = url.path
     }
@@ -522,7 +520,6 @@ private struct AirportSubscriptionEditor: View {
                     }
                 }
             }
-            .formStyle(.grouped)
             .navigationTitle(subscription == nil ? "添加机场" : "编辑机场")
             .frame(minWidth: 520, minHeight: 390)
             .toolbar {

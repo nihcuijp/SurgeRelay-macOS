@@ -355,7 +355,7 @@ extension AppModel {
         guard trimmed.hasPrefix("/") else {
             throw RelayError.invalidOutput("请输入服务器上的完整配置文件路径。")
         }
-        let url = URL(filePath: trimmed).standardizedFileURL
+        let url = URL(fileURLWithPath: trimmed).standardizedFileURL
         guard url.pathExtension.caseInsensitiveCompare("conf") == .orderedSame else {
             throw RelayError.invalidOutput("请选择 .conf 配置文件。")
         }

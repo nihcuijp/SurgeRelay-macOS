@@ -3,13 +3,13 @@ import Foundation
 enum AirportSubscriptionStore {
     private static var directoryURL: URL {
         let directory = PersistenceStore.cacheDirectoryURL
-            .appending(path: "AirportSubscriptions", directoryHint: .isDirectory)
+            .appendingPathComponent("AirportSubscriptions", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         return directory
     }
 
     static func cacheURL(for id: UUID) -> URL {
-        directoryURL.appending(path: "\(id.uuidString.lowercased()).txt")
+        directoryURL.appendingPathComponent("\(id.uuidString.lowercased()).txt")
     }
 
     static func save(_ data: Data, for id: UUID) throws {

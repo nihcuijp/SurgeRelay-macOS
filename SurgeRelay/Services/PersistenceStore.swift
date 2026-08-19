@@ -75,11 +75,11 @@ enum PersistenceStore {
     }
 
     static var airportSubscriptionsURL: URL {
-        configurationDirectoryURL.appending(path: "airport-subscriptions.json")
+        configurationDirectoryURL.appendingPathComponent("airport-subscriptions.json")
     }
 
     static var surgeConfigurationTargetsURL: URL {
-        configurationDirectoryURL.appending(path: "surge-configuration-targets.json")
+        configurationDirectoryURL.appendingPathComponent("surge-configuration-targets.json")
     }
 
     private static var managedConfigurationURLs: [URL] {
@@ -195,8 +195,8 @@ enum PersistenceStore {
         if let targets: [SurgeConfigurationTarget] = decodeFile(at: surgeConfigurationTargetsURL) {
             return targets
         }
-        let defaultURL = URL(filePath: AppSettings.defaultSurgeDirectory, directoryHint: .isDirectory)
-            .appending(path: "General.conf")
+        let defaultURL = URL(fileURLWithPath: AppSettings.defaultSurgeDirectory, isDirectory: true)
+            .appendingPathComponent("General.conf")
         return [SurgeConfigurationTarget(path: defaultURL.path)]
     }
 

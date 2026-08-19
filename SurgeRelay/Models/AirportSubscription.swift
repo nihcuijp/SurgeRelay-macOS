@@ -50,5 +50,5 @@ struct SurgeConfigurationTarget: Codable, Equatable, Identifiable, Sendable {
     var isEnabled = true
     var lastWrittenAt: Date?
 
-    var url: URL { URL(filePath: path) }
+    var url: URL { URL(fileURLWithPath: path) }
 }

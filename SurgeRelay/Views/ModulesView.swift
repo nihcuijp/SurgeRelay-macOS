@@ -508,7 +508,6 @@ struct ModulesView: View {
         .padding(.vertical, 14)
         .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
         .listRowBackground(Color.clear)
-        .listRowSeparator(.hidden)
         .accessibilityElement(children: .combine)
     }
 
@@ -765,7 +764,6 @@ private struct CombinedModuleDetailView: View {
                 }
             }
         }
-        .formStyle(.grouped)
     }
 
     private func detailRow(_ label: String, value: String, icon: String) -> some View {
@@ -1041,7 +1039,6 @@ private struct ModuleDetailView: View {
                 }
 
         }
-        .formStyle(.grouped)
         .task(id: "\(module.id.uuidString)-\(module.contentHash ?? "")") {
             argumentInfo = await model.moduleArgumentInfo(for: module)
             reloadPendingArguments()
@@ -1069,7 +1066,9 @@ private struct ModuleDetailView: View {
             ))
             .toggleStyle(.switch)
         } else {
-            LabeledContent(definition.key) {
+            HStack {
+                Text(definition.key)
+                Spacer()
                 TextField(
                     "",
                     text: Binding(

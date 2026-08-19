@@ -88,12 +88,9 @@ final class AppModel: ObservableObject {
     }
 
     init() {
-        let defaultConfiguration = URL(
-            filePath: AppSettings.defaultConfigurationDirectory,
-            directoryHint: .isDirectory
-        )
+        let defaultConfiguration = URL(fileURLWithPath: AppSettings.defaultConfigurationDirectory, isDirectory: true)
         configurationExistedBeforeLaunch = ["settings.json", "modules.json", "script-hub-state.json"].contains { name in
-            FileManager.default.fileExists(atPath: defaultConfiguration.appending(path: name).path)
+            FileManager.default.fileExists(atPath: defaultConfiguration.appendingPathComponent(name).path)
         }
         var loadedSettings = PersistenceStore.loadSettings()
         var migrated = false
@@ -115,10 +112,7 @@ final class AppModel: ObservableObject {
         }
         let previousLocalModuleDirectory = loadedSettings.localModuleDirectory
         loadedSettings.localModuleDirectory = AppSettings.surgeDirectory(
-            forSelectedDirectory: URL(
-                filePath: loadedSettings.localModuleDirectory,
-                directoryHint: .isDirectory
-            )
+            forSelectedDirectory: URL(fileURLWithPath: loadedSettings.localModuleDirectory, isDirectory: true)
         ).path
         migrated = migrated || previousLocalModuleDirectory != loadedSettings.localModuleDirectory
         var loadedModules = Self.normalizedModuleNaming(
@@ -263,10 +257,7 @@ final class AppModel: ObservableObject {
     }
 
     private func prepareDefaultConfigurationDestination() throws {
-        let surgeDirectory = URL(
-            filePath: AppSettings.defaultSurgeDirectory,
-            directoryHint: .isDirectory
-        ).standardizedFileURL
+        let surgeDirectory = URL(fileURLWithPath: AppSettings.defaultSurgeDirectory, isDirectory: true).standardizedFileURL
         let configurationDirectory = AppSettings.configurationDirectory(forSurgeDirectory: surgeDirectory)
         try PersistenceStore.selectConfigurationDirectory(configurationDirectory.path)
         reloadConfigurationFromSelectedDirectory()
@@ -558,10 +549,7 @@ final class AppModel: ObservableObject {
 
     var surgeDirectoryPath: String {
         AppSettings.surgeDirectory(
-            forSelectedDirectory: URL(
-                filePath: settings.localModuleDirectory,
-                directoryHint: .isDirectory
-            )
+            forSelectedDirectory: URL(fileURLWithPath: settings.localModuleDirectory, isDirectory: true)
         ).path
     }
 
