@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - codex/macos-12.7.6-package
+      - codex/macos-12.7.6-v260810
 
 permissions:
   contents: read
