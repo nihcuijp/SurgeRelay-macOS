@@ -24,9 +24,11 @@ enum ModuleMerger {
 
         var output: [String] = [
             "#!name=Surge Relay (\(platform.summaryDisplayName))",
-            "#!desc=由 Surge Relay 整合 \(components.count) 个模块，\(platform.summaryDisplayName) 专用。",
+            "#!desc=由 Surge Relay 整合 \(components.count) 个模块，\(platform.summaryDisplayName) 专用；各项目以注释块分隔，可在 Surge 中直接编辑。",
             "#!author=Surge Relay" + mergedAuthors(parsed),
             "#!category=Surge Relay",
+            "# Surge 手机编辑：每个“>>> Surge Relay 项目”到“<<<”之间是一项项目配置。",
+            "# 停用项目时请在每个项目块内的配置行前加 #；CRON 在该项目的 [Script] 块中直接修改。",
         ]
 
         if let iconURL = iconURL {
@@ -118,18 +120,31 @@ enum ModuleMerger {
         }
         var output: [String] = []
         var seen = Set<String>()
-        for (_, lines) in groups {
+        for (module, lines) in groups {
             let useful = lines.filter { line in
                 let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
                 return !trimmed.isEmpty && !isCommentOnly(trimmed)
             }
             guard !useful.isEmpty else { continue }
+            var contribution: [String] = []
             for line in useful
             where seen.insert(duplicateIdentity(for: line, sectionName: sectionName)).inserted {
-                output.append(line)
+                contribution.append(line)
             }
+            guard !contribution.isEmpty else { continue }
+            output.append("# >>> Surge Relay 项目：\(module.name) [%\(toggleKey(for: module))%]")
+            output.append(contentsOf: contribution)
+            output.append("# <<< Surge Relay 项目：\(module.name)")
+            output.append("")
+        }
+        if output.last?.isEmpty == true {
+            output.removeLast()
         }
         return output
+    }
+
+    static func mobileEditingInstructions(for module: RelayModule) -> String {
+        "在 Surge 中编辑时，注释或恢复“%\(toggleKey(for: module))%”标记之间的配置行，即可停用或启用该项目；CRON 在对应项目的 [Script] 块内修改。"
     }
 
     private static func mergeKeyValueLines(_ groups: [(RelayModule, [String])]) -> [String] {
