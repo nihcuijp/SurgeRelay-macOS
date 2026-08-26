@@ -1,13 +1,6 @@
 import Foundation
 
 enum ModuleMerger {
-    private struct AggregateCronArgument {
-        let moduleID: UUID
-        let scriptName: String
-        let key: String
-        let defaultValue: String
-    }
-
     private struct ParsedModule {
         var module: RelayModule
         var sections: [(name: String, lines: [String])]
@@ -31,17 +24,10 @@ enum ModuleMerger {
 
         var output: [String] = [
             "#!name=Surge Relay (\(platform.summaryDisplayName))",
-            "#!desc=由 Surge Relay 整合 \(components.count) 个模块，\(platform.summaryDisplayName) 专用；可在 Surge 中分别开关脚本并编辑每项 CRON。",
+            "#!desc=由 Surge Relay 整合 \(components.count) 个模块，\(platform.summaryDisplayName) 专用。",
             "#!author=Surge Relay" + mergedAuthors(parsed),
             "#!category=Surge Relay",
-            "# Surge 手机编辑：在模块“参数”中修改每个 CRON；在 Surge 的“脚本”列表中单独开关任务。",
         ]
-
-        let cronArguments = aggregateCronArguments(from: parsed)
-        if !cronArguments.isEmpty {
-            output.append("#!arguments=" + cronArguments.map(argumentMetadata).joined(separator: ","))
-            output.append("#!arguments-desc=每个参数对应一个定时脚本，可直接填写标准五段 cron 表达式；脚本启用状态请在 Surge 的脚本列表中单独控制。")
-        }
 
         if let iconURL = iconURL {
             output.append("#!icon=\(iconURL)")
@@ -58,7 +44,7 @@ enum ModuleMerger {
                 guard let section = item.sections.first(where: { $0.name.caseInsensitiveCompare(sectionName) == .orderedSame }) else { return nil }
                 return (item.module, section.lines)
             }
-            let lines = mergeLines(groups, sectionName: sectionName, cronArguments: cronArguments)
+            let lines = mergeLines(groups, sectionName: sectionName)
             guard !lines.isEmpty else { continue }
             output.append("")
             output.append("[\(sectionName)]")
@@ -123,11 +109,7 @@ enum ModuleMerger {
         return names
     }
 
-    private static func mergeLines(
-        _ groups: [(RelayModule, [String])],
-        sectionName: String,
-        cronArguments: [AggregateCronArgument]
-    ) -> [String] {
+    private static func mergeLines(_ groups: [(RelayModule, [String])], sectionName: String) -> [String] {
         if sectionName.caseInsensitiveCompare("General") == .orderedSame {
             return mergeKeyValueLines(groups)
         }
@@ -136,7 +118,7 @@ enum ModuleMerger {
         }
         var output: [String] = []
         var seen = Set<String>()
-        for (module, lines) in groups {
+        for (_, lines) in groups {
             let useful = lines.filter { line in
                 let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
                 return !trimmed.isEmpty && !isCommentOnly(trimmed)
@@ -144,78 +126,10 @@ enum ModuleMerger {
             guard !useful.isEmpty else { continue }
             for line in useful
             where seen.insert(duplicateIdentity(for: line, sectionName: sectionName)).inserted {
-                output.append(materializingCronArgument(in: line, module: module, arguments: cronArguments))
+                output.append(line)
             }
         }
         return output
-    }
-
-    private static func aggregateCronArguments(from modules: [ParsedModule]) -> [AggregateCronArgument] {
-        modules.flatMap { parsed in
-            parsed.sections
-                .filter { $0.name.caseInsensitiveCompare("Script") == .orderedSame }
-                .flatMap { $0.lines }
-                .compactMap { line in
-                    guard let scriptName = scriptName(in: line),
-                          let cronExpression = cronExpression(in: line) else { return nil }
-                    return AggregateCronArgument(
-                        moduleID: parsed.module.id,
-                        scriptName: scriptName,
-                        key: argumentKey(moduleName: parsed.module.name, scriptName: scriptName),
-                        defaultValue: cronExpression
-                    )
-                }
-        }
-    }
-
-    private static func argumentMetadata(_ argument: AggregateCronArgument) -> String {
-        let value = argument.defaultValue.replacingOccurrences(of: "\\\"", with: "\\\\\\\"")
-        return "\(argument.key):\"\(value)\""
-    }
-
-    private static func materializingCronArgument(
-        in line: String,
-        module: RelayModule,
-        arguments: [AggregateCronArgument]
-    ) -> String {
-        guard let scriptName = scriptName(in: line),
-              let argument = arguments.first(where: {
-                  $0.moduleID == module.id && $0.scriptName == scriptName
-              }),
-              let expression = cronExpressionRange(in: line) else { return line }
-        return line.replacingCharacters(in: expression, with: "cronexp=\"{{{\(argument.key)}}}\"")
-    }
-
-    private static func scriptName(in line: String) -> String? {
-        let pieces = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-        guard pieces.count == 2,
-              line.range(of: "type=cron", options: .caseInsensitive) != nil else { return nil }
-        let name = pieces[0].trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? nil : name
-    }
-
-    private static func cronExpression(in line: String) -> String? {
-        guard let range = cronExpressionRange(in: line) else { return nil }
-        let value = String(line[range].dropFirst("cronexp=".count))
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .trimmingCharacters(in: CharacterSet(charactersIn: "\\\"'"))
-        return value.isEmpty ? nil : value
-    }
-
-    private static func cronExpressionRange(in line: String) -> Range<String.Index>? {
-        guard let expression = try? NSRegularExpression(
-            pattern: #"(?i)cronexp\s*=\s*.+?(?=,\s*[A-Za-z-]+\s*=|$)"#
-        ), let match = expression.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
-        let range = Range(match.range, in: line) else { return nil }
-        return range
-    }
-
-    private static func argumentKey(moduleName: String, scriptName: String) -> String {
-        let raw = "\(moduleName) · \(scriptName)"
-        return raw.replacingOccurrences(of: ",", with: "，")
-            .replacingOccurrences(of: ":", with: "：")
-            .replacingOccurrences(of: "=", with: "－")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private static func mergeKeyValueLines(_ groups: [(RelayModule, [String])]) -> [String] {
