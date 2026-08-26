@@ -142,25 +142,12 @@ enum ModuleMerger {
                 return !trimmed.isEmpty && !isCommentOnly(trimmed)
             }
             guard !useful.isEmpty else { continue }
-            var contribution: [String] = []
             for line in useful
             where seen.insert(duplicateIdentity(for: line, sectionName: sectionName)).inserted {
-                contribution.append(materializingCronArgument(in: line, module: module, arguments: cronArguments))
+                output.append(materializingCronArgument(in: line, module: module, arguments: cronArguments))
             }
-            guard !contribution.isEmpty else { continue }
-            output.append("# >>> Surge Relay 项目：\(module.name) [%\(toggleKey(for: module))%]")
-            output.append(contentsOf: contribution)
-            output.append("# <<< Surge Relay 项目：\(module.name)")
-            output.append("")
-        }
-        if output.last?.isEmpty == true {
-            output.removeLast()
         }
         return output
-    }
-
-    static func mobileEditingInstructions(for module: RelayModule) -> String {
-        "在 Surge 中编辑汇总模块的“参数”可修改各项 CRON；在 Surge 的脚本列表中可单独启用或停用项目任务。"
     }
 
     private static func aggregateCronArguments(from modules: [ParsedModule]) -> [AggregateCronArgument] {
