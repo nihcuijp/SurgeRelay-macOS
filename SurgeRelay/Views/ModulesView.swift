@@ -317,14 +317,14 @@ struct ModulesView: View {
                         .tag(AirportSubscriptionSummary.selectionID)
                 }
 
-                Section("可选汇总订阅") {
+                Section("汇总模块") {
                     ForEach(model.enabledPlatforms) { platform in
                         CombinedModuleRow(platform: platform)
                             .tag(platform.selectionID)
                     }
                 }
 
-                Section("项目模块") {
+                Section("来源模块") {
                     if filteredModules.isEmpty {
                         sourceModulesEmptyState
                     } else if searchText.isEmpty {
@@ -802,19 +802,6 @@ private struct ModuleRow: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 4)
-            Toggle(
-                "启用 \(module.name)",
-                isOn: Binding(
-                    get: {
-                        model.modules.first(where: { $0.id == module.id })?.isEnabled ?? module.isEnabled
-                    },
-                    set: { enabled in
-                        model.setModuleEnabled(id: module.id, enabled: enabled)
-                    }
-                )
-            )
-            .labelsHidden()
-            .toggleStyle(.switch)
             if module.state == .updating {
                 ProgressView()
                     .controlSize(.small)
@@ -859,40 +846,14 @@ private struct ModuleDetailView: View {
                 .padding(.vertical, 8)
             }
 
-            Section("项目开关与定时任务") {
-                Toggle(
-                    "启用此项目模块",
-                    isOn: Binding(
-                        get: {
-                            model.modules.first(where: { $0.id == module.id })?.isEnabled ?? module.isEnabled
-                        },
-                        set: { enabled in
-                            model.setModuleEnabled(id: module.id, enabled: enabled)
-                        }
-                    )
-                )
-                Text("开关只影响“\(module.name)”；其他项目模块会继续独立运行。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if module.scriptHubOptions.cronTargets.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text("尚未设置 CRON。可通过“编辑模块”中的“项目高级设置（含 CRON）”添加。")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    detailRow("CRON 目标", value: module.scriptHubOptions.cronTargets, icon: "timer")
-                    detailRow("CRON 表达式", value: module.scriptHubOptions.cronExpressions, icon: "calendar")
-                }
-                Button("编辑此项目的 CRON") { onEdit() }
-            }
-
             Section("模块信息") {
                     detailRow("原始地址", value: module.sourceURL, icon: "link")
                     detailRow("来源格式", value: module.sourceFormatDisplayTitle, icon: "doc.text")
                     if model.settings.storageMode == .gitHub {
                         detailRow(
-                            "独立模块订阅",
-                            value: "在下方 GitHub 私有仓库区域获取该项目的订阅地址",
-                            icon: "doc.badge.gearshape"
+                            "汇总订阅",
+                            value: combinedOutputLocation,
+                            icon: "square.stack.3d.up"
                         )
                     }
                     detailRow(
