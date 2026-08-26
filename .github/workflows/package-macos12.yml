@@ -45,9 +45,9 @@ jobs:
           set -euo pipefail
           APP="$RUNNER_TEMP/SurgeRelayBuild/Build/Products/Release/Surge Relay.app"
           STAGE="$RUNNER_TEMP/SurgeRelayDMG"
-          DMG="$GITHUB_WORKSPACE/Surge-Relay-260810-build-27072308.dmg"
+          DMG="$GITHUB_WORKSPACE/Surge-Relay-260810-build-27072309.dmg"
 
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Contents/Info.plist")" = "27072308"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Contents/Info.plist")" = "27072309"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")" = "260810"
           codesign -dv --verbose=2 "$APP" 2>&1 | tee "$RUNNER_TEMP/codesign.txt"
           grep -q 'Signature=adhoc' "$RUNNER_TEMP/codesign.txt"
@@ -68,7 +68,7 @@ jobs:
       - name: Upload DMG
         uses: actions/upload-artifact@v4
         with:
-          name: Surge-Relay-260810-build-27072308
-          path: Surge-Relay-260810-build-27072308.dmg
+          name: Surge-Relay-260810-build-27072309
+          path: Surge-Relay-260810-build-27072309.dmg
           if-no-files-found: error
           retention-days: 7
