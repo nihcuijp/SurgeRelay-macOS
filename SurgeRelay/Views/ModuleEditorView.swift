@@ -39,8 +39,8 @@ struct ModuleEditorView: View {
             Form {
                 Section("基本信息") {
                     TextField("显示名称", text: $draft.name, prompt: Text("例如：YouTube 去广告"))
-                    Toggle("启用此项目模块", isOn: $draft.isEnabled)
-                    Text("关闭后不会更新或发布该项目；其他项目不受影响。")
+                    Toggle("包含在汇总模块中", isOn: $draft.isEnabled)
+                    Text("关闭后该项目不会写入 Surge 汇总模块；保存后会自动重新生成汇总订阅。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -61,7 +61,7 @@ struct ModuleEditorView: View {
                             Image(systemName: "chevron.right")
                                 .font(.caption.bold())
                                 .rotationEffect(.degrees(isAdvancedExpanded ? 90 : 0))
-                            Text("项目高级设置（含 CRON）")
+                            Text("汇总配置（含 CRON）")
                             Spacer()
                         }
                         .contentShape(.rect)

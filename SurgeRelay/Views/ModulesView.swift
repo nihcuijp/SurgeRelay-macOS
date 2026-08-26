@@ -324,7 +324,7 @@ struct ModulesView: View {
                     }
                 }
 
-                Section("项目模块") {
+                Section("汇总项目") {
                     if filteredModules.isEmpty {
                         sourceModulesEmptyState
                     } else if searchText.isEmpty {
@@ -859,9 +859,9 @@ private struct ModuleDetailView: View {
                 .padding(.vertical, 8)
             }
 
-            Section("项目开关与定时任务") {
+            Section("汇总模块配置") {
                 Toggle(
-                    "启用此项目模块",
+                    "包含在汇总模块中",
                     isOn: Binding(
                         get: {
                             model.modules.first(where: { $0.id == module.id })?.isEnabled ?? module.isEnabled
@@ -871,18 +871,18 @@ private struct ModuleDetailView: View {
                         }
                     )
                 )
-                Text("开关只影响“\(module.name)”；其他项目模块会继续独立运行。")
+                Text("开关只影响“\(module.name)”是否写入最终的 Surge 汇总模块。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if module.scriptHubOptions.cronTargets.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text("尚未设置 CRON。可通过“编辑模块”中的“项目高级设置（含 CRON）”添加。")
+                    Text("尚未设置 CRON。可通过“编辑模块”中的“汇总配置（含 CRON）”添加。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
                     detailRow("CRON 目标", value: module.scriptHubOptions.cronTargets, icon: "timer")
                     detailRow("CRON 表达式", value: module.scriptHubOptions.cronExpressions, icon: "calendar")
                 }
-                Button("编辑此项目的 CRON") { onEdit() }
+                Button("编辑此项目的汇总 CRON") { onEdit() }
             }
 
             Section("模块信息") {
@@ -1022,9 +1022,9 @@ private struct ModuleDetailView: View {
                                     .scaledToFit()
                                     .frame(width: 44, height: 44)
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("通过 GitHub 同步独立模块")
+                                    Text("通过 GitHub 同步汇总模块")
                                         .font(.body.weight(.medium))
-                                    Text("经 Cloudflare Worker 分发稳定订阅")
+                                    Text("此项目的设置会在发布时写入同一个 Surge 汇总模块")
                                         .font(.callout)
                                         .foregroundStyle(.secondary)
                                 }
